@@ -2,10 +2,30 @@
 
 #include <QApplication>
 #include <QSettings>
+#include <QSaveFile>
 #include <QTemporaryFile>
 
 #include "base.h"
 #include "state.h"
+
+static const char *bracketBack = "200 235 200";
+static const char *bracketFore = "default";
+static const char *bracketDocumentation =
+    "# Bracket definitions are:\n"
+    "#  back = matching parenthesis background color\n"
+    "#  fore = matching parenthesis text color, or default\n";
+
+Config::Config()
+{
+  BracketBack.set(bracketBack);
+  BracketDefaultFore=true;
+}
+
+// Keep Bracket last without letting QSettings reorder the other sections.
+static QString bracketSection(const QString &back, const QString &fore)
+{
+  return QString("[Bracket]\nback=%1\nfore=%2\n").arg(back).arg(fore);
+}
 
 // ---------------------------------------------------------------------
 // reads and updates style.cfg file
@@ -20,6 +40,11 @@ void Config::initstyle()
   EditHigh.set(s->value("Edit/high","240 240 232").toString());
   EditSelt.set(s->value("Edit/selt","255 255 255").toString());
   EditSelb.set(s->value("Edit/selb","0 162 232").toString());
+
+  BracketBack.set(s->value("Bracket/back",bracketBack).toString());
+  QString fore=s->value("Bracket/fore",bracketFore).toString();
+  BracketDefaultFore=(fore.trimmed().toLower()=="default");
+  if (!BracketDefaultFore) BracketFore.set(fore);
 
   TermFore.set(s->value("Term/fore","0 0 0").toString());
   TermBack.set(s->value("Term/back","252 252 221").toString());
@@ -44,7 +69,61 @@ void Config::initstyle()
   stringStyle.set(s->value("Class/string","0 0 255").toString());
   verbStyle.set(s->value("Class/verb","0 153 102").toString());
 
-  if (s->allKeys().contains("View/fore")) return;
+  if (s->allKeys().contains("View/fore")) {
+    // Existing style.cfg headers use # comments, which QSettings may
+    // report as a format error even when the style values are readable.
+    bool addBracket=!s->childGroups().contains("Bracket");
+    delete s;
+    // Leave existing bracket settings and user-edited comments untouched.
+    if (!addBracket) return;
+
+    QFile file(f);
+    if (!file.open(QIODevice::ReadOnly)) {
+      qWarning("Could not read style.cfg");
+      return;
+    }
+    QByteArray data=file.readAll();
+    if (file.error()!=QFile::NoError || data.isEmpty()) {
+      qWarning("Could not read style.cfg");
+      return;
+    }
+    file.close();
+    const QByteArray eol=data.contains("\r\n") ? "\r\n" : "\n";
+    if (!data.contains("# Bracket definitions are:")) {
+      QByteArray documentation(bracketDocumentation);
+      if (eol=="\r\n") documentation.replace("\n",eol);
+      const QByteArray marker=eol+"#  selt = selection text color"+eol;
+      auto pos=data.indexOf(marker);
+      if (pos>=0)
+        data.insert(pos+marker.size(),"#"+eol+documentation);
+      else {
+        // A custom header may not contain the standard style definitions.
+        int start=data.startsWith("\xEF\xBB\xBF") ? 3 : 0;
+        data.insert(start,documentation+eol);
+      }
+    }
+
+    // Append once, with exactly one blank line before the new section.
+    while (!data.isEmpty()) {
+      auto start=data.lastIndexOf('\n')+1;
+      if (!data.mid(start).trimmed().isEmpty()) break;
+      if (start==0) {
+        data.clear();
+        break;
+      }
+      data.truncate(start-1);
+      if (data.endsWith('\r')) data.chop(1);
+    }
+    QByteArray section=bracketSection(bracketBack,bracketFore).toUtf8();
+    if (eol=="\r\n") section.replace("\n",eol);
+    data+=eol+eol+section;
+
+    QSaveFile output(f);
+    if (!output.open(QIODevice::WriteOnly) ||
+        output.write(data)!=data.size() || !output.commit())
+      qWarning("Could not update style.cfg");
+    return;
+  }
 
   delete s;
 #ifdef _WIN32
@@ -83,6 +162,7 @@ void Config::initstyle()
   s->setValue("Class/verb",verbStyle.read());
 
   s->sync();
+  delete s;
 #ifdef _WIN32
   t=cfread(ConfigPath.filePath("style.cfg.0"));
 #else
@@ -102,8 +182,12 @@ void Config::initstyle()
     "#  high = edit-line background color\n"
     "#  selb = selection background color\n"
     "#  selt = selection text color\n"
+    "#\n"
     ;
-  cfwrite(f,h + "\n" + t);
+  cfwrite(f,h + QString::fromLatin1(bracketDocumentation) + "\n" +
+          t.trimmed() + "\n\n" +
+          bracketSection(BracketBack.read(),BracketDefaultFore
+                         ? QString("default") : BracketFore.read()));
 }
 
 // ---------------------------------------------------------------------

@@ -24,7 +24,7 @@ class Config : public QObject
   Q_OBJECT
 
 public:
-  Config() {};
+  Config();
 
   void case_init();
   QString config_path(QString);
@@ -160,6 +160,9 @@ public:
   Style EditHigh;
   Style EditSelb;
   Style EditSelt;
+  Style BracketBack;
+  Style BracketFore;
+  bool BracketDefaultFore;
   Style TermFore;
   Style TermBack;
   Style TermHigh;

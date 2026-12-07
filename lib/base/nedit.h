@@ -23,6 +23,9 @@ public:
 
 public slots:
 
+private slots:
+  void matchBrackets();
+
 private:
   void init_comments();
   void keyPressEvent(QKeyEvent *);
