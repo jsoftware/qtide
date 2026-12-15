@@ -11,6 +11,20 @@
 #include <errno.h>
 #include <stdint.h>
 
+#if defined(_WIN32)
+#if defined(_MSC_VER)
+#include <intrin.h>
+#elif defined(__x86_64__)
+#include <cpuid.h>
+#endif
+#define JAVX2NAME "javx2"
+#else
+#define JAVX2NAME "libjavx2"
+#if defined(__x86_64__) && !defined(_MSC_VER)
+#include <cpuid.h>
+#endif
+#endif
+
 #ifndef _WIN32
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -64,6 +78,7 @@ JS jt=0;
 
 static char path[PLEN];
 static char pathdll[PLEN];
+static bool custom_lib=false;
 
 static JDoType jdo;
 static JInterruptType jinterrupt;
@@ -79,6 +94,75 @@ bool standAlone=false;
 QString documentsPath;
 QString homePath;
 QString installPath;
+
+static int je_has_avx2(void)
+{
+#if defined(__x86_64__) && !defined(_MSC_VER)
+  unsigned int eax = 0, ebx = 0, ecx = 0, edx = 0;
+  unsigned int max_leaf = 0;
+
+  if (!__get_cpuid_max(0, &max_leaf) || max_leaf < 7) return 0;
+  if (!__get_cpuid(1, &eax, &ebx, &ecx, &edx)) return 0;
+  (void)eax; (void)ebx; (void)edx;
+
+  /* Bit 27 of ECX in leaf 1: OSXSAVE */
+  if ((ecx & (1u << 27)) == 0) return 0;
+
+  /* Check XCR0 bits 1 (XMM) and 2 (YMM) via XGETBV(0) */
+  uint32_t xcr0_lo = 0, xcr0_hi = 0;
+  __asm__ __volatile__("xgetbv" : "=a"(xcr0_lo), "=d"(xcr0_hi) : "c"(0));
+  (void)xcr0_hi;
+  if ((xcr0_lo & 0x6u) != 0x6u) return 0;
+
+  /* Leaf 7, subleaf 0, bit 5 of EBX: AVX2 */
+  if (!__get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)) return 0;
+  return (ebx & (1u << 5)) != 0;
+#elif defined(_MSC_VER) && defined(_M_X64)
+  int info[4] = {0};
+  __cpuid(info, 0);
+  if (info[0] < 7) return 0;
+  __cpuid(info, 1);
+
+  /* Bit 27 of ECX in leaf 1: OSXSAVE */
+  if (((unsigned int)info[2] & (1u << 27)) == 0) return 0;
+
+  /* Check XCR0 bits 1 (XMM) and 2 (YMM) via XGETBV(0) */
+  unsigned long long xcr0 = _xgetbv(0);
+  if ((xcr0 & 0x6ULL) != 0x6ULL) return 0;
+
+  /* Leaf 7, subleaf 0, bit 5 of EBX: AVX2 */
+  int info7[4] = {0};
+  __cpuidex(info7, 7, 0);
+  return ((unsigned int)info7[1] & (1u << 5)) != 0;
+#else
+  /* arm64, arm32, i686, wasm, ios: no AVX2 check and no javx2/libjavx2 */
+  return 0;
+#endif
+}
+
+static void* je_open_dll(const char* p)
+{
+#if defined(_WIN32)
+  WCHAR wpath[PLEN];
+  MultiByteToWideChar(CP_UTF8, 0, p, 1 + (int)strlen(p), wpath, PLEN);
+  return (void*)LoadLibraryW(wpath);
+#elif defined(Q_OS_IOS) || defined(Q_OS_WASM)
+  (void)p;
+  return 0;
+#else
+  return dlopen(p, RTLD_LAZY);
+#endif
+}
+
+static void je_close_dll(void* h)
+{
+  if (!h) return;
+#if defined(_WIN32)
+  FreeLibrary((HMODULE)h);
+#elif !defined(Q_OS_IOS) && !defined(Q_OS_WASM)
+  dlclose(h);
+#endif
+}
 
 // ---------------------------------------------------------------------
 void addargv(int argc, char* argv[], C* d)
@@ -158,13 +242,43 @@ JS jeload(void* callbacks)
   jgetlocale=JGetLocale;
   jseta=JSetA;
   return jt;
-#elif defined(_WIN32)
-  WCHAR wpath[PLEN];
-  MultiByteToWideChar(CP_UTF8,0,pathdll,1+(int)strlen(pathdll),wpath,PLEN);
-  hjdll=LoadLibraryW(wpath);
-  if (!hjdll)return 0;
+#else
+  hjdll = 0;
+#if (defined(__x86_64__) && !defined(_MSC_VER)) || (defined(_MSC_VER) && defined(_M_X64))
+  if (!custom_lib && pathdll[0] && je_has_avx2()) {
+    char avx2path[PLEN];
+    const char* base = strrchr(pathdll, filesep);
+#ifdef _WIN32
+    const char* slash = strrchr(pathdll, '/');
+    if (slash && (!base || slash > base)) base = slash;
+#endif
+    if (base) {
+      size_t dirlen = (size_t)(base - pathdll) + 1;
+      const char* name_start = base + 1;
+      size_t jlen = strlen(JDLLNAME);
+      if (strncmp(name_start, JDLLNAME, jlen) == 0 &&
+          dirlen + strlen(JAVX2NAME) + strlen(name_start + jlen) < PLEN) {
+        memcpy(avx2path, pathdll, dirlen);
+        avx2path[dirlen] = 0;
+        strcat(avx2path, JAVX2NAME);
+        strcat(avx2path, name_start + jlen);
+        hjdll = je_open_dll(avx2path);
+        if (hjdll) {
+          strcpy(pathdll, avx2path);
+        }
+      }
+    }
+  }
+#endif
+
+  if (!hjdll) {
+    hjdll = je_open_dll(pathdll);
+  }
+  if (!hjdll) return 0;
+
+#if defined(_WIN32)
   jt=((JInitType)GETPROCADDRESS((HMODULE)hjdll,"JInit"))();
-  if (!jt) return 0;
+  if (!jt) { je_close_dll(hjdll); hjdll = 0; return 0; }
   ((JSMType)GETPROCADDRESS((HMODULE)hjdll,"JSM"))(jt,(void**)callbacks);
   jdo=(JDoType)GETPROCADDRESS((HMODULE)hjdll,"JDo");
   jinterrupt=(JInterruptType)GETPROCADDRESS((HMODULE)hjdll,"JInterrupt");
@@ -173,12 +287,9 @@ JS jeload(void* callbacks)
   jgeta=(JGetAType)GETPROCADDRESS((HMODULE)hjdll,"JGetA");
   jgetlocale=(JGetLocaleType)GETPROCADDRESS((HMODULE)hjdll,"JGetLocale");
   jseta=(JSetAType)GETPROCADDRESS((HMODULE)hjdll,"JSetA");
-  return jt;
 #else
-  hjdll=dlopen(pathdll,RTLD_LAZY);
-  if (!hjdll)return 0;
   jt=((JInitType)GETPROCADDRESS(hjdll,"JInit"))();
-  if (!jt) return 0;
+  if (!jt) { je_close_dll(hjdll); hjdll = 0; return 0; }
   ((JSMType)GETPROCADDRESS(hjdll,"JSM"))(jt,(void**)callbacks);
   jdo=(JDoType)GETPROCADDRESS(hjdll,"JDo");
   jinterrupt=(JInterruptType)GETPROCADDRESS(hjdll,"JInterrupt");
@@ -187,9 +298,9 @@ JS jeload(void* callbacks)
   jgeta=(JGetAType)GETPROCADDRESS(hjdll,"JGetA");
   jgetlocale=(JGetLocaleType)GETPROCADDRESS(hjdll,"JGetLocale");
   jseta=(JSetAType)GETPROCADDRESS(hjdll,"JSetA");
+#endif
   return jt;
 #endif
-
 }
 
 // ---------------------------------------------------------------------
@@ -198,6 +309,7 @@ JS jeload(void* callbacks)
 void jepath(char* arg, char* lib)
 {
   Q_UNUSED(arg);
+  custom_lib = false;
 
 #if defined(Q_OS_IOS) || defined(Q_OS_WASM) || defined(Q_OS_ANDROID)
   path[0]=0;
@@ -323,6 +435,7 @@ void jepath(char* arg, char* lib)
 #endif
 
   if (*lib) {
+    custom_lib = true;
     if (filesep==*lib || ('\\'==filesep && ':'==lib[1]))
       strcpy(pathdll,lib); // absolute path
     else {
