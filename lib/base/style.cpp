@@ -11,9 +11,9 @@
 static const char *bracketBack = "200 235 200";
 static const char *bracketFore = "default";
 static const char *bracketDocumentation =
-    "# Bracket definitions are:\n"
-    "#  back = matching parenthesis background color\n"
-    "#  fore = matching parenthesis text color, or default\n";
+  "# Bracket definitions are:\n"
+  "#  back = matching parenthesis background color\n"
+  "#  fore = matching parenthesis text color, or default\n";
 
 Config::Config()
 {

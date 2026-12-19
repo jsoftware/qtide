@@ -675,7 +675,6 @@ void Table::setalign(std::string v)
     cellalign=QVector<int>(len,0);
   }
 
-  QTableView *w=(QTableView*) widget;
   QModelIndex m;
   int q=0;
   for (int r=r1; r<=r2; r++) {
@@ -1101,7 +1100,6 @@ void Table::setprotect(std::string v)
     cellprotect=QVector<int>(len,0);
   }
 
-  QTableView *w=(QTableView*) widget;
   QModelIndex m;
   int q=0;
   for (int r=r1; r<=r2; r++) {
@@ -1271,7 +1269,6 @@ void Table::setshape(QStringList opt)
   rws=nr;
   cls=nc;
   len=rws*cls;
-  QTableView *w=(QTableView*) widget;
   tablemodel->reshape(rws,cls);
 
   cellalign=vecreshape(cellalign,rws,cls,rws0,cls0);
@@ -1305,7 +1302,6 @@ void Table::setshape(QStringList opt)
 void Table::setsort(std::string v)
 {
   int c;
-  QTableView *w=(QTableView*) widget;
   QStringList opt;
 
   opt=qsplit(v);
@@ -1513,7 +1509,6 @@ void Table::on_currentCellChanged (int r,int c, int pr, int pc)
 // ---------------------------------------------------------------------
 void Table::on_headerClicked (int c)
 {
-  QTableView *w=(QTableView*) widget;
   sortcells(c,Qt::AscendingOrder);
 }
 
@@ -1718,7 +1713,6 @@ std::string Table::getsortindicator()
 // get celltip r c  -> the tooltip text of that cell ('' when none)
 std::string Table::getcelltip(std::string v)
 {
-  QTableView *w=(QTableView*) widget;
   QStringList opt=qsplit(v);
   int r=0, c=0;
   if (opt.size()!=2 || !jint(opt.at(0),r) || !jint(opt.at(1),c)) {
@@ -1737,7 +1731,6 @@ std::string Table::getcelltip(std::string v)
 // set celltip r c text   (empty text clears)
 void Table::setcelltip(std::string v)
 {
-  QTableView *w=(QTableView*) widget;
   QString q=s2q(v);
   int i1=q.indexOf(' ');
   int i2= i1<0 ? -1 : q.indexOf(' ',i1+1);
@@ -1763,7 +1756,6 @@ void Table::setcelltip(std::string v)
 // one value for every cell, one per column of the block, or one per cell
 void Table::settooltips(std::string s)
 {
-  QTableView *w=(QTableView*) widget;
   QStringList d=qsplit(s);
   int n=d.size();
   int r1=row1, r2=row2, c1=col1, c2=col2;
