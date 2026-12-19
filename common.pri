@@ -1,6 +1,6 @@
 # included by main.pro and lib.pro
 
-VERSION = 2.6.7
+VERSION = 2.6.8
 JDLLVER = 9.8
 BUILDVERSION = 1
 
