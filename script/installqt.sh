@@ -66,6 +66,7 @@ if [ "$1" = "linux" ] || [ "$1" = "raspberry" ]; then
  elif [ $Qtver1 = "6" ]; then
   sudo apt-get update -y
   sudo apt-get upgrade -y
+  f libpulse0
   f libpulse-dev
   f qmake6
   f libqt6core5compat6
