@@ -290,6 +290,7 @@ jobs:
      with:
       release: '8.0'
       arch: x86_64
+      cpu: 4
       sync: sshfs
       run: |
        rm -f jobdone
@@ -330,6 +331,7 @@ jobs:
      with:
       release: '8.0'
       arch: aarch64
+      cpu: 4
       sync: sshfs
       run: |
        rm -f jobdone
@@ -372,6 +374,7 @@ jobs:
      with:
       release: '15.2'
       arch: x86_64
+      cpu: 4
       usesh: true
       sync: sshfs
       prepare: |
@@ -419,6 +422,7 @@ jobs:
      with:
       release: '15.2'
       arch: aarch64
+      cpu: 4
       usesh: true
       sync: sshfs
       prepare: |
