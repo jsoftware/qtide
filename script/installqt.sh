@@ -38,7 +38,13 @@ f() {
   fi
  fi
 }
-g() { sudo pkg_add "$@"; }
+g() {
+ if [ "$(id -u)" = 0 ]; then
+  pkg_add "$@"
+ else
+  sudo pkg_add "$@"
+ fi
+}
 h() { sudo pkg install -y "$@"; }
 
 if [ "$1" = "linux" ] || [ "$1" = "raspberry" ]; then

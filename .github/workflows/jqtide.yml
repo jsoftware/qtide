@@ -279,7 +279,7 @@ jobs:
 # openbsd --------------------------------------------------------------
  jqtopenbsd:
   needs: all
-  name: JQtide (OpenBSD cross-platform-actions)
+  name: JQtide (OpenBSD vmactions)
   runs-on: ubuntu-latest
   steps:
    - name: Checkout Git repository
@@ -294,10 +294,10 @@ jobs:
       run: |
        rm -f jobdone
        export IGNORE_OSVERSION=yes
-       sudo pkg_add -u
-       sudo pkg_info -Q qt6
-       sudo pkg_add curl zip gmake
-       sudo rdate time.cloudflare.com || true
+       pkg_add -u
+       pkg_info -Q qt6
+       pkg_add curl zip gmake
+       rdate time.cloudflare.com || true
        export CC=clang
        script/installqt.sh openbsd x64 '6.6.3' || exit 1
        script/makelinux.sh openbsd x64 '6.6.3' || exit 1
@@ -334,10 +334,10 @@ jobs:
       run: |
        rm -f jobdone
        export IGNORE_OSVERSION=yes
-       sudo pkg_add -u
-       sudo pkg_info -Q qt6
-       sudo pkg_add curl zip gmake
-       sudo rdate time.cloudflare.com || true
+       pkg_add -u
+       pkg_info -Q qt6
+       pkg_add curl zip gmake
+       rdate time.cloudflare.com || true
        export CC=clang
        script/installqt.sh openbsd arm64 '6.6.3' || exit 1
        script/makelinux.sh openbsd arm64 '6.6.3' || exit 1
@@ -381,6 +381,7 @@ jobs:
       run: |
        rm -f jobdone
        export IGNORE_OSVERSION=yes
+       pkg update
        pkg search 'qt6*' 1>&2
        pkg install -y curl zip gmake
        rdate time.cloudflare.com || true
@@ -427,6 +428,7 @@ jobs:
       run: |
        rm -f jobdone
        export IGNORE_OSVERSION=yes
+       pkg update
        pkg search 'qt6*' 1>&2
        pkg install -y curl zip gmake
        rdate time.cloudflare.com || true
@@ -444,49 +446,6 @@ jobs:
      with:
       tag: build
       artifacts: "jqt-freebsd-arm64.tar.gz,jqt-freebsd-arm64-slim.tar.gz"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
-
-# freebsd --------------------------------------------------------------
- jqtfreebsd2:
-  needs: all
-  name: JQtide (FreeBSD cross-platform-actions)
-  if: ${{ false }}
-  runs-on: ubuntu-latest
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
-
-   - name: Install Qt, Compile JQtide
-     uses: cross-platform-actions/action@v0.27.0
-     with:
-      operating_system: freebsd
-      architecture: x86-64
-      version: '14.2'
-      shell: bash
-
-      run: |
-       rm -f jobdone
-       export IGNORE_OSVERSION=yes
-       sudo pkg upgrade -y
-       sudo pkg search 'qt6*' 1>&2
-       sudo pkg install -y curl zip gmake
-       sudo rdate time.cloudflare.com || true
-       export CC=clang
-       script/installqt.sh freebsd x64 '6.9.3' || exit 1
-       script/makelinux.sh freebsd x64 '6.9.3' || exit 1
-       touch jobdone
-
-   - name: Check Status
-     run: |
-      test -f jobdone || exit 1
-
-   - name: Release JQtide
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "jqt-freebsd.tar.gz,jqt-freebsd-slim.tar.gz"
       token: ${{ secrets.GITHUB_TOKEN }}
       allowUpdates: true
       replacesArtifacts: true
