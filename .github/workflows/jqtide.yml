@@ -142,11 +142,11 @@ jobs:
       submodules: recursive
 
    - name: Install Qt from distro
-     run: script/installqt.sh raspberry arm64 '5.15.2'
+     run: script/installqt.sh raspberry arm64 '6.10.3'
 
    - name: Compile JQtide
-     run: script/makelinux.sh raspberry arm64 '5.15.2'   # previous 5.15.2
-#     run: QM=${{github.workspace}}/Qt/5.15.2/gcc_64/bin/qmake script/makelinux.sh raspberry arm64 '5.15.2'
+     run: script/makelinux.sh raspberry arm64 '6.10.3'   # previous 6.10.3
+#     run: QM=${{github.workspace}}/Qt/6.10.3/gcc_64/bin/qmake script/makelinux.sh raspberry arm64 '6.10.3'
 
    - name: Release JQtide
      uses: ncipollo/release-action@v1
@@ -178,10 +178,10 @@ jobs:
       image_additional_mb: 2048
       copy_artifact_path: output
       commands: |
-       script/installqt.sh raspberry arm64 '5.15.2'
+       script/installqt.sh raspberry arm64 '6.10.3'
        export CC=clang
        mkdir -p output
-       script/makelinux.sh raspberry arm64 '5.15.2'
+       script/makelinux.sh raspberry arm64 '6.10.3'
        find output -type d -exec chmod a+rwx {} \;
        find output -type f -exec chmod a+rw {} \;
 
@@ -223,7 +223,7 @@ jobs:
      env:
       CC: arm-linux-gnueabihf-gcc
       CXX: arm-linux-gnueabihf-g++
-     run: script/makelinux.sh raspberry armv6l '6.10.3'   # previous 5.15.2
+     run: script/makelinux.sh raspberry armv6l '6.10.3'   # previous 6.10.3
 
    - name: Release JQtide
      uses: ncipollo/release-action@v1
@@ -257,8 +257,8 @@ jobs:
        sudo apt-get update -y
        sudo apt-cache search qt5 1>&2
        sudo apt-cache search qt6 1>&2
-       script/installqt.sh raspberry armv6l '5.15.2'
-       script/makelinux.sh raspberry armv6l '5.15.2'
+       script/installqt.sh raspberry armv6l '6.10.3'
+       script/makelinux.sh raspberry armv6l '6.10.3'
        find output -type d -exec chmod a+rwx {} \;
        find output -type f -exec chmod a+rw {} \;
 
@@ -386,8 +386,8 @@ jobs:
        pkg install -y curl zip gmake
        rdate time.cloudflare.com || true
        export CC=clang
-       script/installqt.sh freebsd x64 '5.15.2' || exit 1
-       script/makelinux.sh freebsd x64 '5.15.2' || exit 1
+       script/installqt.sh freebsd x64 '6.10.3' || exit 1
+       script/makelinux.sh freebsd x64 '6.10.3' || exit 1
        touch jobdone
 
    - name: Check Status
@@ -433,8 +433,8 @@ jobs:
        pkg install -y curl zip gmake
        rdate time.cloudflare.com || true
        export CC=clang
-       script/installqt.sh freebsd arm64 '5.15.2' || exit 1
-       script/makelinux.sh freebsd arm64 '5.15.2' || exit 1
+       script/installqt.sh freebsd arm64 '6.10.3' || exit 1
+       script/makelinux.sh freebsd arm64 '6.10.3' || exit 1
        touch jobdone
 
    - name: Check Status
@@ -684,8 +684,6 @@ jobs:
  webhook:
   name: Run Webhook
   runs-on: ubuntu-latest
-#  needs: [jqtlinux, jqtmacos, jqtrpi64, jqtwin, jqtwinarm64, jqtfreebsd2, jqtopenbsd, jqtios, jqtwasm ]
-#  needs: [jqtlinux, jqtmacos, jqtrpi64arm, jqtwin, jqtwinarm64, jqtrpi32arm, jqtfreebsd2, jqtopenbsd ]
   needs: [jqtlinux, jqtmacos, jqtrpi64arm, jqtwin, jqtwinarm64, jqtfreebsd, jqtfreebsdarm64, jqtopenbsd, jqtopenbsdarm64 ]
   steps:
    - name: update server
