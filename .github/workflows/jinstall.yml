@@ -188,21 +188,20 @@ jobs:
 # openbsd --------------------------------------------------------------
  jqtopenbsd:
   needs: all
-  name: Jinstall (OpenBSD cross-platform-actions)
-  if: ${{ false }}
+  name: Jinstall (OpenBSD vmactions)
   runs-on: ubuntu-latest
   steps:
    - name: Checkout Git repository
      uses: actions/checkout@v6
+     with:
+      submodules: recursive
 
    - name: Install Qt, Test Jinstall
-     uses: cross-platform-actions/action@v0.27.0
+     uses: vmactions/openbsd-vm@v1
      with:
-      operating_system: openbsd
-      architecture: x86-64
-      version: '7.6'
-      shell: bash
-
+      release: '8.0'
+      arch: x86_64
+      sync: sshfs
       run: |
        rm -f jobdone
        export IGNORE_OSVERSION=yes
@@ -219,11 +218,43 @@ jobs:
      run: |
       test -f jobdone || exit 1
 
+# openbsd arm64 ---------------------------------------------------------
+ jqtopenbsdarm64:
+  needs: all
+  name: Jinstall (OpenBSD arm64 vmactions)
+  runs-on: ubuntu-24.04-arm
+  steps:
+   - name: Checkout Git repository
+     uses: actions/checkout@v6
+     with:
+      submodules: recursive
+
+   - name: Install Qt, Test Jinstall
+     uses: vmactions/openbsd-vm@v1
+     with:
+      release: '8.0'
+      arch: aarch64
+      sync: sshfs
+      run: |
+       rm -f jobdone
+       export IGNORE_OSVERSION=yes
+       sudo pkg_add -u
+       sudo pkg_info -Q qt6
+       sudo pkg_add curl zip gmake
+       sudo rdate time.cloudflare.com || true
+       export CC=clang
+       script/installqt.sh openbsd arm64 '6.6.3' || exit 1
+       script/testinstall.sh openbsd arm64 '6.6.3' || exit 1
+       touch jobdone
+
+   - name: Check Status
+     run: |
+      test -f jobdone || exit 1
+
 # freebsd --------------------------------------------------------------
  jqtfreebsd:
   needs: all
   name: Jinstall (FreeBSD vmactions)
-  if: ${{ false }}
   runs-on: ubuntu-latest
   steps:
    - name: Checkout Git repository
@@ -232,8 +263,10 @@ jobs:
       submodules: recursive
 
    - name: Install Qt, Test Jinstall
-     uses: vmactions/freebsd-vm@v0
+     uses: vmactions/freebsd-vm@v1
      with:
+      release: '15.2'
+      arch: x86_64
       usesh: true
       sync: sshfs
       prepare: |
@@ -249,6 +282,43 @@ jobs:
        export CC=clang
        script/installqt.sh freebsd x64 '5.15.2' || exit 1
        script/testinstall.sh freebsd x64 '5.15.2' || exit 1
+       touch jobdone
+
+   - name: Check Status
+     run: |
+      test -f jobdone || exit 1
+
+# freebsd arm64 ---------------------------------------------------------
+ jqtfreebsdarm64:
+  needs: all
+  name: Jinstall (FreeBSD arm64 vmactions)
+  runs-on: ubuntu-24.04-arm
+  steps:
+   - name: Checkout Git repository
+     uses: actions/checkout@v6
+     with:
+      submodules: recursive
+
+   - name: Install Qt, Test Jinstall
+     uses: vmactions/freebsd-vm@v1
+     with:
+      release: '15.2'
+      arch: aarch64
+      usesh: true
+      sync: sshfs
+      prepare: |
+       rdate time.cloudflare.com || true
+       pkg install -y curl zip gmake sudo
+
+      run: |
+       rm -f jobdone
+       export IGNORE_OSVERSION=yes
+       pkg search 'qt6*' 1>&2
+       pkg install -y curl zip gmake
+       rdate time.cloudflare.com || true
+       export CC=clang
+       script/installqt.sh freebsd arm64 '5.15.2' || exit 1
+       script/testinstall.sh freebsd arm64 '5.15.2' || exit 1
        touch jobdone
 
    - name: Check Status

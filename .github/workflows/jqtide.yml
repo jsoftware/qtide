@@ -56,6 +56,7 @@ jobs:
  jqtmacos:
   needs: all
   name: JQtide (macOS)
+  if: ${{ false }}
   runs-on: macos-15-intel
   steps:
    - name: Check Git repository
@@ -90,6 +91,7 @@ jobs:
  jqtrpi64arm:
   needs: all
   name: JQtide (Linux arm)
+  if: ${{ false }}
   runs-on: ubuntu-24.04-arm
   steps:
    - name: Check Git repository
@@ -284,13 +286,11 @@ jobs:
      uses: actions/checkout@v6
 
    - name: Install Qt, Compile JQtide
-     uses: cross-platform-actions/action@v0.27.0
+     uses: vmactions/openbsd-vm@v1
      with:
-      operating_system: openbsd
-      architecture: x86-64
-      version: '7.6'
-      shell: bash
-
+      release: '8.0'
+      arch: x86_64
+      sync: sshfs
       run: |
        rm -f jobdone
        export IGNORE_OSVERSION=yes
@@ -316,11 +316,50 @@ jobs:
       allowUpdates: true
       replacesArtifacts: true
 
+# openbsd arm64 ---------------------------------------------------------
+ jqtopenbsdarm64:
+  needs: all
+  name: JQtide (OpenBSD arm64 vmactions)
+  runs-on: ubuntu-24.04-arm
+  steps:
+   - name: Checkout Git repository
+     uses: actions/checkout@v6
+
+   - name: Install Qt, Compile JQtide
+     uses: vmactions/openbsd-vm@v1
+     with:
+      release: '8.0'
+      arch: aarch64
+      sync: sshfs
+      run: |
+       rm -f jobdone
+       export IGNORE_OSVERSION=yes
+       sudo pkg_add -u
+       sudo pkg_info -Q qt6
+       sudo pkg_add curl zip gmake
+       sudo rdate time.cloudflare.com || true
+       export CC=clang
+       script/installqt.sh openbsd arm64 '6.6.3' || exit 1
+       script/makelinux.sh openbsd arm64 '6.6.3' || exit 1
+       touch jobdone
+
+   - name: Check Status
+     run: |
+      test -f jobdone || exit 1
+
+   - name: Release JQtide
+     uses: ncipollo/release-action@v1
+     with:
+      tag: build
+      artifacts: "jqt-openbsd-arm64.tar.gz,jqt-openbsd-arm64-slim.tar.gz"
+      token: ${{ secrets.GITHUB_TOKEN }}
+      allowUpdates: true
+      replacesArtifacts: true
+
 # freebsd --------------------------------------------------------------
  jqtfreebsd:
   needs: all
   name: JQtide (FreeBSD vmactions)
-  if: ${{ false }}
   runs-on: ubuntu-latest
   steps:
    - name: Checkout Git repository
@@ -329,8 +368,10 @@ jobs:
       submodules: recursive
 
    - name: Install Qt, Compile JQtide
-     uses: vmactions/freebsd-vm@v0
+     uses: vmactions/freebsd-vm@v1
      with:
+      release: '15.2'
+      arch: x86_64
       usesh: true
       sync: sshfs
       prepare: |
@@ -361,10 +402,57 @@ jobs:
       allowUpdates: true
       replacesArtifacts: true
 
+# freebsd arm64 ---------------------------------------------------------
+ jqtfreebsdarm64:
+  needs: all
+  name: JQtide (FreeBSD arm64 vmactions)
+  runs-on: ubuntu-24.04-arm
+  steps:
+   - name: Checkout Git repository
+     uses: actions/checkout@v6
+     with:
+      submodules: recursive
+
+   - name: Install Qt, Compile JQtide
+     uses: vmactions/freebsd-vm@v1
+     with:
+      release: '15.2'
+      arch: aarch64
+      usesh: true
+      sync: sshfs
+      prepare: |
+       rdate time.cloudflare.com || true
+       pkg install -y curl zip gmake sudo
+
+      run: |
+       rm -f jobdone
+       export IGNORE_OSVERSION=yes
+       pkg search 'qt6*' 1>&2
+       pkg install -y curl zip gmake
+       rdate time.cloudflare.com || true
+       export CC=clang
+       script/installqt.sh freebsd arm64 '5.15.2' || exit 1
+       script/makelinux.sh freebsd arm64 '5.15.2' || exit 1
+       touch jobdone
+
+   - name: Check Status
+     run: |
+      test -f jobdone || exit 1
+
+   - name: Release JQtide
+     uses: ncipollo/release-action@v1
+     with:
+      tag: build
+      artifacts: "jqt-freebsd-arm64.tar.gz,jqt-freebsd-arm64-slim.tar.gz"
+      token: ${{ secrets.GITHUB_TOKEN }}
+      allowUpdates: true
+      replacesArtifacts: true
+
 # freebsd --------------------------------------------------------------
  jqtfreebsd2:
   needs: all
   name: JQtide (FreeBSD cross-platform-actions)
+  if: ${{ false }}
   runs-on: ubuntu-latest
   steps:
    - name: Checkout Git repository
@@ -408,6 +496,7 @@ jobs:
   needs: all
   name: JQtide (Windows)
   runs-on: windows-2022
+  if: ${{ false }}
   steps:
    - name: Check Git repository
      uses: actions/checkout@v6
@@ -448,6 +537,7 @@ jobs:
  jqtwinarm64:
   needs: all
   name: JQtide (Windows arm64)
+  if: ${{ false }}
   runs-on: windows-11-arm
   steps:
    - name: Check Git repository
@@ -637,7 +727,7 @@ jobs:
   runs-on: ubuntu-latest
 #  needs: [jqtlinux, jqtmacos, jqtrpi64, jqtwin, jqtwinarm64, jqtfreebsd2, jqtopenbsd, jqtios, jqtwasm ]
 #  needs: [jqtlinux, jqtmacos, jqtrpi64arm, jqtwin, jqtwinarm64, jqtrpi32arm, jqtfreebsd2, jqtopenbsd ]
-  needs: [jqtlinux, jqtmacos, jqtrpi64arm, jqtwin, jqtwinarm64, jqtfreebsd2, jqtopenbsd ]
+  needs: [jqtlinux, jqtmacos, jqtrpi64arm, jqtwin, jqtwinarm64, jqtfreebsd, jqtfreebsdarm64, jqtopenbsd, jqtopenbsdarm64 ]
   steps:
    - name: update server
      uses: distributhor/workflow-webhook@v2

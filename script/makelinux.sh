@@ -118,9 +118,15 @@ run() {
    mv "$P".tar.gz output/.
   fi
  elif [ "$1" = "openbsd" ]; then
+  if [ "$2" = "arm64" ]; then
+   P="$P"-arm64
+  fi
   mv bin/openbsd-$arch/release "$P"
   maketar "$P"
  elif [ "$1" = "freebsd" ]; then
+  if [ "$2" = "arm64" ]; then
+   P="$P"-arm64
+  fi
   mv bin/freebsd-$arch/release "$P"
   maketar "$P"
  fi
