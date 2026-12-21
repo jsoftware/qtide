@@ -190,6 +190,7 @@ jobs:
   needs: all
   name: Jinstall (OpenBSD vmactions)
   runs-on: ubuntu-latest
+  if: ${{ false }}
   steps:
    - name: Checkout Git repository
      uses: actions/checkout@v6
@@ -222,6 +223,7 @@ jobs:
  jqtopenbsdarm64:
   needs: all
   name: Jinstall (OpenBSD arm64 vmactions)
+  if: ${{ false }}
   runs-on: ubuntu-24.04-arm
   steps:
    - name: Checkout Git repository
@@ -255,6 +257,7 @@ jobs:
  jqtfreebsd:
   needs: all
   name: Jinstall (FreeBSD vmactions)
+  if: ${{ false }}
   runs-on: ubuntu-latest
   steps:
    - name: Checkout Git repository
@@ -292,6 +295,7 @@ jobs:
  jqtfreebsdarm64:
   needs: all
   name: Jinstall (FreeBSD arm64 vmactions)
+  if: ${{ false }}
   runs-on: ubuntu-24.04-arm
   steps:
    - name: Checkout Git repository

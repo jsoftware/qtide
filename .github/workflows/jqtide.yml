@@ -56,7 +56,6 @@ jobs:
  jqtmacos:
   needs: all
   name: JQtide (macOS)
-  if: ${{ false }}
   runs-on: macos-15-intel
   steps:
    - name: Check Git repository
@@ -91,7 +90,6 @@ jobs:
  jqtrpi64arm:
   needs: all
   name: JQtide (Linux arm)
-  if: ${{ false }}
   runs-on: ubuntu-24.04-arm
   steps:
    - name: Check Git repository
@@ -280,6 +278,7 @@ jobs:
  jqtopenbsd:
   needs: all
   name: JQtide (OpenBSD vmactions)
+  if: ${{ false }}
   runs-on: ubuntu-latest
   steps:
    - name: Checkout Git repository
@@ -321,6 +320,7 @@ jobs:
  jqtopenbsdarm64:
   needs: all
   name: JQtide (OpenBSD arm64 vmactions)
+  if: ${{ false }}
   runs-on: ubuntu-24.04-arm
   steps:
    - name: Checkout Git repository
@@ -362,6 +362,7 @@ jobs:
  jqtfreebsd:
   needs: all
   name: JQtide (FreeBSD vmactions)
+  if: ${{ false }}
   runs-on: ubuntu-latest
   steps:
    - name: Checkout Git repository
@@ -410,6 +411,7 @@ jobs:
  jqtfreebsdarm64:
   needs: all
   name: JQtide (FreeBSD arm64 vmactions)
+  if: ${{ false }}
   runs-on: ubuntu-24.04-arm
   steps:
    - name: Checkout Git repository
@@ -459,7 +461,6 @@ jobs:
   needs: all
   name: JQtide (Windows)
   runs-on: windows-2022
-  if: ${{ false }}
   steps:
    - name: Check Git repository
      uses: actions/checkout@v6
@@ -500,7 +501,6 @@ jobs:
  jqtwinarm64:
   needs: all
   name: JQtide (Windows arm64)
-  if: ${{ false }}
   runs-on: windows-11-arm
   steps:
    - name: Check Git repository
@@ -688,7 +688,8 @@ jobs:
  webhook:
   name: Run Webhook
   runs-on: ubuntu-latest
-  needs: [jqtlinux, jqtmacos, jqtrpi64arm, jqtwin, jqtwinarm64, jqtfreebsd, jqtfreebsdarm64, jqtopenbsd, jqtopenbsdarm64 ]
+  # needs: [jqtlinux, jqtmacos, jqtrpi64arm, jqtwin, jqtwinarm64, jqtfreebsd, jqtfreebsdarm64, jqtopenbsd, jqtopenbsdarm64 ]
+  needs: [jqtlinux, jqtmacos, jqtwin ]
   steps:
    - name: update server
      uses: distributhor/workflow-webhook@v2
