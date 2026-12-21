@@ -36,6 +36,7 @@ if [ "$1" = "darwin" ]; then
   ./qt2/j9.8/bin/jqt.command -js "exit 0[stderr JVERSION"
  fi
 else
+ ldconfig -p | grep libpulse.so.0
  ./qt1/j9.8/jqt.sh -js "exit 0[stderr JVERSION"
  ./qt2/j9.8/jqt.sh -js "exit 0[stderr JVERSION"
 fi
