@@ -17,6 +17,13 @@ jobs:
     steps:
       - run: echo "Runall jobs"
 
+  disabled:
+    if: false
+    #if: true
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Run disabled jobs"
+
   # ======================================================================
   # BUILD & RELEASE JOBS (JQtide)
   # ======================================================================
@@ -132,9 +139,8 @@ jobs:
 
   # rpi64arm5 ------------------------------------------------------------
   jqtrpi64arm5:
-    needs: all
+    needs: [all, disabled]
     name: JQtide (Linux arm)
-    if: ${{ false }}
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Check Git repository
@@ -160,9 +166,8 @@ jobs:
 
   # rpi64 ----------------------------------------------------------------
   jqtrpi64:
-    needs: all
+    needs: [all, disabled]
     name: JQtide (Raspberry)
-    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Check Git repository
@@ -204,7 +209,6 @@ jobs:
   jqtrpi32arm:
     needs: all
     name: JQtide (Linux arm32)
-    if: ${{ false }}
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Check Git repository
@@ -237,9 +241,8 @@ jobs:
 
   # rpi32 ----------------------------------------------------------------
   jqtrpi32:
-    needs: all
+    needs: [all, disabled]
     name: JQtide (Raspberry-arm32)
-    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Check Git repository
@@ -281,7 +284,6 @@ jobs:
   jqtopenbsd:
     needs: all
     name: JQtide (OpenBSD vmactions)
-    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Git repository
@@ -321,9 +323,8 @@ jobs:
 
   # openbsd arm64 ---------------------------------------------------------
   jqtopenbsdarm64:
-    needs: all
+    needs: [all, disabled]
     name: JQtide (OpenBSD arm64 vmactions)
-    if: ${{ false }}
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout Git repository
@@ -365,7 +366,6 @@ jobs:
   jqtfreebsd:
     needs: all
     name: JQtide (FreeBSD vmactions)
-    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Check Git repository
@@ -412,9 +412,8 @@ jobs:
 
   # freebsd arm64 ---------------------------------------------------------
   jqtfreebsdarm64:
-    needs: all
+    needs: [all, disabled]
     name: JQtide (FreeBSD arm64 vmactions)
-    if: ${{ false }}
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Check Git repository
@@ -543,9 +542,8 @@ jobs:
 
   # wasm -----------------------------------------------------------------
   jqtwasm:
-    needs: all
+    needs: [all, disabled]
     name: JQtide (wasm)
-    if: ${{ false }}
     runs-on: macos-15
     steps:
       - name: Check Git repository
@@ -607,9 +605,8 @@ jobs:
 
   # ios ------------------------------------------------------------------
   jqtios:
-    needs: all
+    needs: [all, disabled]
     name: JQtide (ios)
-    if: ${{ false }}
     runs-on: macos-15
     steps:
       - name: Check Git repository
@@ -759,7 +756,6 @@ jobs:
   jinstall_jqtrpi64arm:
     needs: jqtrpi64arm
     name: Jinstall (Linux arm)
-    if: ${{ false }}
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Check Git repository
@@ -776,7 +772,6 @@ jobs:
   jinstall_jqtrpi64arm5:
     needs: jqtrpi64arm5
     name: Jinstall (Linux arm)
-    if: ${{ false }}
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Check Git repository
@@ -795,7 +790,6 @@ jobs:
   jinstall_jqtrpi64:
     needs: jqtrpi64
     name: Jinstall (Raspberry)
-    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Check Git repository
@@ -823,7 +817,6 @@ jobs:
   jinstall_jqtrpi32arm:
     needs: jqtrpi32arm
     name: Jinstall (Linux arm32)
-    if: ${{ false }}
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Check Git repository
@@ -849,7 +842,6 @@ jobs:
   jinstall_jqtrpi32:
     needs: jqtrpi32
     name: Jinstall (Raspberry-arm32)
-    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Check Git repository
@@ -878,7 +870,6 @@ jobs:
     needs: jqtopenbsd
     name: Jinstall (OpenBSD vmactions)
     runs-on: ubuntu-latest
-    if: ${{ false }}
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6
@@ -909,7 +900,6 @@ jobs:
   jinstall_jqtopenbsdarm64:
     needs: jqtopenbsdarm64
     name: Jinstall (OpenBSD arm64 vmactions)
-    if: ${{ false }}
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout Git repository
@@ -941,7 +931,6 @@ jobs:
   jinstall_jqtfreebsd:
     needs: jqtfreebsd
     name: Jinstall (FreeBSD vmactions)
-    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Check Git repository
@@ -979,7 +968,6 @@ jobs:
   jinstall_jqtfreebsdarm64:
     needs: jqtfreebsdarm64
     name: Jinstall (FreeBSD arm64 vmactions)
-    if: ${{ false }}
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Check Git repository
