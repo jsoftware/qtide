@@ -13,6 +13,8 @@ class QPrinter;
 #endif
 class QSyntaxHighlighter;
 class QTextDocument;
+class QToolBar;
+class QAction;
 class QApplication;
 class QEventLoop;
 
@@ -45,10 +47,14 @@ public:
   void curposide();
   QList<int> initposX(QList<int>, QList<int>);
   bool initide1(QString f);
+  void initscheme();
   void initstyle();
   void launch_init();
   void noprofile();
+  void savescheme();
   void setfolders();
+  void setscheme(QString s);
+  QString stylefile();
   void toggleascii();
   void togglelinenos();
   void togglelinewrap();
@@ -71,6 +77,7 @@ public:
   QDir BinPath;
   int BoxForm;
   QStringList CasePaths;
+  QString ColorScheme;
 #ifdef TABCOMPLETION
   bool Completion;
   QString CompletionFile;
@@ -79,6 +86,7 @@ public:
   bool ConfirmClose;
   bool ConfirmSave;
   int CursorWidth;
+  bool Dark;
   bool DebugDissect;
   QList<int> DebugPos;
   QList<int> DebugPosX;
@@ -86,7 +94,6 @@ public:
   QString DefCCmt;
   QString DefExt;
   QFont DefFont;
-  QString DefIndent;
   QFont DefProFont;
   QStringList DefTypes;
   QStringList DirTreeX;
@@ -162,6 +169,7 @@ public:
   Style EditSelt;
   Style BracketBack;
   Style BracketFore;
+  Style BracketMiss;
   bool BracketDefaultFore;
   Style TermFore;
   Style TermBack;
@@ -185,6 +193,12 @@ public:
   Style numberStyle;
   Style stringStyle;
   Style verbStyle;
+
+public slots:
+  void updatescheme();
+
+signals:
+  void stylechanged();
 };
 
 extern QList<QWidget*> ActiveWindows;
@@ -194,6 +208,10 @@ extern int androidVfuncPos;
 #endif
 
 QSyntaxHighlighter *highlight(QTextDocument *);
+void toolbarstyle(QToolBar *);
+void setschemeicon(QAction *, QString);
+void sethighlighter(QSyntaxHighlighter *(*)(QTextDocument *), QTextDocument *);
+void setcolors(QWidget *, const Style &fore, const Style &back, const Style &selt, const Style &selb);
 
 void delactivewindow(QWidget*);
 QWidget* getactivewindow();

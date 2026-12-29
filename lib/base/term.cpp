@@ -208,15 +208,8 @@ void Term::fini()
   menuBar->createMenus_fini("term");
   tedit->setFont(config.Font);
   tedit->settabwidth();
-  QPalette p = palette();
-  p.setColor(QPalette::Base, config.TermBack.color);
-  p.setColor(QPalette::Text, config.TermFore.color);
-  p.setColor(QPalette::Highlight, config.TermSelb.color);
-  p.setColor(QPalette::HighlightedText, config.TermSelt.color);
-  tedit->setPalette(p);
   setWindowIcon(QIcon(":/images/jgreen.png"));
-  if (config.TermSyntaxHighlight && tedit->highlighter)
-    tedit->highlighter(tedit->document());
+  tedit->setstyle();
 #ifdef TABCOMPLETION
   completer = new QCompleter(this);
   completer->setModel(getcompletermodel(completer,config.ConfigPath.filePath(config.CompletionFile)));

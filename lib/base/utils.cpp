@@ -851,14 +851,11 @@ void userkey(int mode, QString s)
   if (w==tedit) {
 
     if (mode==2) {
-      s=tedit->getprompt()+s;
-      tedit->appendPlainText(s);
+      tedit->inputset(s);
       return;
     }
 
-    if (mode==4)
-      tedit->moveCursor(QTextCursor::EndOfBlock, QTextCursor::MoveAnchor);
-    tedit->textCursor().insertText(s);
+    tedit->inserttext(s,mode==4);
     return;
   }
 

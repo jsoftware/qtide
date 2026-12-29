@@ -1,9 +1,6 @@
 
 #include <QApplication>
 #include <QStyle>
-#ifdef QT65
-#include <QStyleHints>
-#endif
 #include <QString>
 #include "base.h"
 #include "proj.h"
@@ -52,18 +49,9 @@ std::string qtstate(std::string p)
   c="style";
   if (all || s.contains(c))
     r+=qpair(c,QApplication::style()->objectName());
-#ifdef QT65
   c="colorscheme";
-  if (all || s.contains(c)) {
-    if (Qt::ColorScheme::Dark == QGuiApplication::styleHints()->colorScheme()) {
-      r+=qpair(c,QString("dark"));
-    } else if (Qt::ColorScheme::Light == QGuiApplication::styleHints()->colorScheme()) {
-      r+=qpair(c,QString("light"));
-    } else {
-      r+=qpair(c,QString("unknown"));
-    }
-  }
-#endif
+  if (all || s.contains(c))
+    r+=qpair(c,QString(config.Dark ? "dark" : "light"));
   c="version";
   if (all || s.contains(c))
     r+=qpair(c,getversion());

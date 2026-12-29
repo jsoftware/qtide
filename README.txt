@@ -26,6 +26,6 @@ J=~/j9
 cd $J
 bin/jqt "$@"
 
+License:
 
-Enhanced Windows JQt source, build instructions and regression tests:
-See docs/contribution-review.md and docs/windows-build-and-tests.md.
+See license.txt.

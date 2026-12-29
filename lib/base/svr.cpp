@@ -91,13 +91,14 @@ void Jcon::runimmx1(std::string s)
 
 // ---------------------------------------------------------------------
 // add expression to Sentence and run all Sentence
-void Jcon::cmddo(std::string s)
+// line: s is a line of the terminal
+void Jcon::cmddo(std::string s, bool line)
 {
 #ifdef DEBUG_JDO
   qDebug() << "jcon cmddo "+s2q(s)+ " jecallback "+ jecallback;
 #endif
   runcmd=false;
-  Sentence.push_back(s);
+  putSentence(s,line);
 #ifndef ONEEVENTLOOP
   if (jecallback)
     jevloop->exit();
@@ -115,7 +116,9 @@ void Jcon::cmddo(std::string s)
 void Jcon::cmddop(std::string s)
 {
   runcmd=false;
+  bool b=jecallback;
   cmdSentence(s);
+  jecallback=b;
 #ifndef ONEEVENTLOOP
   jevloop->exit();
 #endif
@@ -136,6 +139,20 @@ void Jcon::cmddos()
     timer->start();
   }
 #endif
+}
+
+// ---------------------------------------------------------------------
+// While J reads the lines of an explicit definition, it is given only lines
+// of the terminal. Others, e.g. form events, wait until it is finished
+void Jcon::putSentence(std::string s, bool line)
+{
+  if (line || !tedit->readingdef()) {
+    Sentence.push_back(s);
+    return;
+  }
+  Later.push_back(s);
+  runterm=0;
+  runshow=false;
 }
 
 // ---------------------------------------------------------------------
@@ -168,6 +185,9 @@ void Jcon::cmdSentences()
     tedit->setprompt();
   runterm=0;
   runsentences=false;
+  if (Later.empty()) return;
+  Sentence.splice(Sentence.end(),Later);
+  cmddos();
 }
 
 // ---------------------------------------------------------------------
@@ -251,7 +271,7 @@ int Jcon::init(int argc, char* argv[], uintptr_t stackinit)
 // run immex command
 void Jcon::immex(std::string s)
 {
-  Sentence.push_back(s);
+  putSentence(s,false);
   cmddos();
 }
 
@@ -268,6 +288,7 @@ char* _stdcall Jinput(JS jt, char* p)
   Q_UNUSED(jt);
   Q_ASSERT(tedit);
   std::string s;
+  bool def=0==strlen(p);   // J reads a line of a definition, or 1!:1[1
   if (!jecallback) {
     // On initial entry to suspension, purge sentences typed ahead by the user.
     // but DO NOT remove calls to wdhandler[x], because some event sequences
@@ -279,19 +300,25 @@ char* _stdcall Jinput(JS jt, char* p)
     }
     jecallback=true;
   }
+  // see putSentence
+  if (def)
+    jcon->Later.splice(jcon->Later.end(),jcon->Sentence);
+  else
+    jcon->Sentence.splice(jcon->Sentence.end(),jcon->Later);
   tedit->prompt=c2q(p);
-  if (runterm==1 || 0==strlen(p)) {
+  if (runterm==1 || def) {
     tedit->setprompt();
   }
   runterm=qMax(0,runterm-1);
 #ifdef DEBUG_JDO
   qDebug() << "jcon Jinput loop begin";
 #endif
-  if (jcon->Sentence.empty()) {
 #ifndef ONEEVENTLOOP
+  while (jcon->Sentence.empty()) {
     jevloop->exec(QEventLoop::AllEvents|QEventLoop::WaitForMoreEvents);
-#endif
+    if (!def) break;
   }
+#endif
 #ifdef DEBUG_JDO
   qDebug() << "jcon Jinput loop end";
 #endif
@@ -303,13 +330,12 @@ char* _stdcall Jinput(JS jt, char* p)
   size_t n=s.find('\0');
   if (n!=std::string::npos)
     wdQuery=s.substr(n+1,std::string::npos);
-  s=s.substr(0,n);
-  if ((int)sizeof(inputline)<s.size()) exit(100);
-  strcpy(inputline,s.c_str());
+  static std::string line;   // J copies it
+  line=s.substr(0,n);
 #ifdef DEBUG_JDO
   qDebug() << "jcon Jinput return "+s2q(s);
 #endif
-  return inputline;
+  return (char *)line.c_str();
 }
 
 // ---------------------------------------------------------------------
@@ -359,9 +385,9 @@ void _stdcall Joutput(JS jt,int type, char* s)
       t=runshowclean(t);
 
     if (runterm)
-      tedit->append(t);
+      tedit->append(t,MTYOLOG==type);
     else
-      tedit->append_smoutput(t);
+      tedit->append_smoutput(t,MTYOLOG==type);
 #if 0
   }
 #endif

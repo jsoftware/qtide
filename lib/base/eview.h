@@ -11,6 +11,9 @@ class Eview : public PlainTextEditLn
 
 public:
   Eview(QWidget *parent = 0);
+
+private slots:
+  void setstyle();
 };
 
 // ---------------------------------------------------------------------

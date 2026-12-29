@@ -47,13 +47,16 @@ public slots:
   void cut();
 #endif
 
+protected:
+  void highlightLines(int bgn, int end);
+  QTextBlockFormat blockfmt;
+
 private:
   void newblock();
-  QTextBlockFormat blockfmt;
   QTextCharFormat charfmt;
 
-private slots:
-  void highlightCurrentLine();
+protected slots:
+  virtual void highlightCurrentLine();
 
 };
 

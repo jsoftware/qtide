@@ -1,4 +1,5 @@
 #include <QtGlobal>
+#include <QActionGroup>
 #include <QApplication>
 #include <QClipboard>
 #include <QDesktopServices>
@@ -522,6 +523,27 @@ void Menu::createtoolsMenu(QString s)
 }
 
 // ---------------------------------------------------------------------
+void Menu::createschemeMenu()
+{
+  QMenu *m = viewMenu->addMenu("C&olor Scheme");
+  QActionGroup *g = new QActionGroup(m);
+  foreach (QString s, QStringList() << "&System" << "&Light" << "&Dark") {
+    QAction *a = m->addAction(s);
+    a->setData(s.mid(1).toLower());
+    a->setCheckable(true);
+    g->addAction(a);
+  }
+  connect(m, &QMenu::aboutToShow, g, [=]() {
+    foreach (QAction *a, g->actions())
+      a->setChecked(a->data().toString()==config.ColorScheme);
+  });
+  connect(g, &QActionGroup::triggered, g, [](QAction *a) {
+    config.setscheme(a->data().toString());
+    config.savescheme();
+  });
+}
+
+// ---------------------------------------------------------------------
 void Menu::createuserkeyMenu()
 {
   foreach (QStringList f, config.UserKeys)
@@ -554,6 +576,8 @@ void Menu::createviewMenu(QString s)
     viewMenu->addAction(viewlinenosAct);
     viewMenu->addAction(viewlinewrapAct);
   }
+  viewMenu->addSeparator();
+  createschemeMenu();
 }
 
 // ---------------------------------------------------------------------
@@ -1360,7 +1384,7 @@ void Term::on_cfglaunchpadAct_triggered()
 // ---------------------------------------------------------------------
 void Term::on_cfgopenallAct_triggered()
 {
-  openconfig("style.cfg");
+  openconfig(config.stylefile());
   openconfig("qtide.cfg");
   openconfig("launch.cfg");
   openconfig("folders.cfg");
@@ -1391,7 +1415,7 @@ void Term::on_cfgstartupAct_triggered()
 // ---------------------------------------------------------------------
 void Term::on_cfgstyleAct_triggered()
 {
-  openconfig("style.cfg");
+  openconfig(config.stylefile());
 }
 
 // ---------------------------------------------------------------------

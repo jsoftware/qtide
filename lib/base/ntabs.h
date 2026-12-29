@@ -46,6 +46,7 @@ private slots:
   void currentChanged(int index);
   void fileChanged(const QString &);
   void modificationChanged(bool b);
+  void setstyle();
   void tabCloseRequested(int index);
 
 private:

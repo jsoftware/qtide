@@ -7,10 +7,6 @@
 #include <QListWidgetItem>
 #include <QModelIndex>
 
-#ifdef QT68
-#include <QStyleHints>  // Detect dark/light style
-#endif
-
 #include <QToolBar>
 #include <QWidget>
 
@@ -68,6 +64,11 @@ Nside::Nside()
   QWidget *d=createdefs();
   addTab(d,"defs");
 
+  // the lists have the color of the window, instead of white or black
+  flv->viewport()->setBackgroundRole(QPalette::Window);
+  slw->viewport()->setBackgroundRole(QPalette::Window);
+  dlw->viewport()->setBackgroundRole(QPalette::Window);
+
   adjustSize();
 
   QTabBar *tb=tabBar();
@@ -103,6 +104,7 @@ QWidget *Nside::createdefs()
 QToolBar *Nside::createdefsTB()
 {
   QToolBar *t=  new QToolBar(0);
+  toolbarstyle(t);
   t->setObjectName("defsTB");
 #ifdef Q_OS_ANDROID
   t->setIconSize(QSize((int)DM_density*(5.0/3)*18,(int)DM_density*(5.0/3)*18));
@@ -150,6 +152,7 @@ QWidget *Nside::createfiles()
 QToolBar *Nside::createfileTB()
 {
   QToolBar *t=  new QToolBar(0);
+  toolbarstyle(t);
   t->setObjectName("fileTB");
 #ifdef Q_OS_ANDROID
   t->setIconSize(QSize((int)DM_density*(5.0/3)*16,(int)DM_density*(5.0/3)*16));
@@ -194,6 +197,7 @@ QWidget *Nside::createsource()
 QToolBar *Nside::createsourceTB()
 {
   QToolBar *t=  new QToolBar(0);
+  toolbarstyle(t);
   t->setObjectName("sourceTB");
 #ifdef Q_OS_ANDROID
   t->setIconSize(QSize((int)DM_density*(5.0/3)*18,(int)DM_density*(5.0/3)*18));
@@ -324,15 +328,8 @@ void Nside::on_sourceTB_actionTriggered()
 QAction *Nside::makeact(QString icon, QString text)
 {
 #ifdef QT68
-  QString styleSuffix;
-
-  if (QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark) {
-    styleSuffix = "dark";
-  } else {
-    styleSuffix = "light";
-  }
-
-  QAction *r = new QAction(QIcon(":/images/" + icon + "-bold-" + styleSuffix + ".svg"),text,this);
+  QAction *r = new QAction(text,this);
+  setschemeicon(r, ":/images/" + icon + "-bold-light.svg");
 #else
   QString s=":/images/" + icon;
   QAction *r = new QAction(QIcon(s),text,this);

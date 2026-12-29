@@ -15,7 +15,6 @@
 #endif
 #include <QTextDocument>
 #ifdef QT68
-#include <QStyleHints>  // Detect dark/light style
 #include <QToolBar> // Override QT legacy icons with Phosphor Icons
 #endif
 
@@ -159,8 +158,9 @@ void dialogprintpreview(QWidget *w,QWidget *d)
   QString styleSuffix;
   QList<QToolBar *> toolbarlist = dlg->findChildren<QToolBar *>();
   if(!toolbarlist.isEmpty()) { // Ensure QT dialog has expected toolbar
+    toolbarstyle(toolbarlist.first());
     // Define colors depending on dark/light style
-    if (QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark) {
+    if (config.Dark) {
       styleSuffix = "dark";
 #if defined(_WIN32)
       toolbarlist.first()->setStyleSheet(

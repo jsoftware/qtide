@@ -1,10 +1,10 @@
 #include <QApplication>
-#include <QTextBlock>
 
 #include "base.h"
 #include "nedit.h"
 #include "state.h"
 #include "term.h"
+#include "../high/high.h"
 
 // using namespace std;
 
@@ -20,13 +20,8 @@ Nedit::Nedit()
   setLineWrapMode(config.LineWrap ?
                   PlainTextEdit::WidgetWidth : PlainTextEdit::NoWrap);
   setFont(config.Font);
-  QPalette p = palette();
-  p.setColor(QPalette::Base, config.EditBack.color);
-  p.setColor(QPalette::Text, config.EditFore.color);
-  p.setColor(QPalette::Highlight, config.EditSelb.color);
-  p.setColor(QPalette::HighlightedText, config.EditSelt.color);
-  setPalette(p);
-  if(highlighter)highlighter(document());
+  setstyle();
+  connect(&config, &Config::stylechanged, this, &Nedit::setstyle);
   connect(this, &QPlainTextEdit::cursorPositionChanged,
           this, &Nedit::matchBrackets);
   connect(this, &QPlainTextEdit::textChanged,
@@ -36,58 +31,19 @@ Nedit::Nedit()
 // ---------------------------------------------------------------------
 void Nedit::matchBrackets()
 {
-  // Rebuild the current-line selection before adding the matching pair.
   highlightCurrentLine();
-  QList<QTextEdit::ExtraSelection> selections = extraSelections();
-  QTextCursor cursor = textCursor();
-  QTextBlock block = cursor.block();
-  if (!block.isValid() || cursor.hasSelection()) return;
+  QList<QTextEdit::ExtraSelection> p=highpair(textCursor());
+  // in other files, a match may be on another line
+  if (p.size()==1 && !fname.endsWith(".ijs")) return;
+  setExtraSelections(extraSelections()+p);
+}
 
-  QString line = block.text();
-  int pos = cursor.position() - block.position();
-  QList<int> stack;
-  QMap<int,int> pairs;
-  bool quoted = false;
-
-  for (int i=0; i<line.size(); ++i) {
-    QChar ch = line.at(i);
-    if (ch == '\'') {
-      quoted = !quoted;
-      continue;
-    }
-    if (quoted) continue;
-    if (line.mid(i,3) == "NB." &&
-        (i==0 || (!line.at(i-1).isLetterOrNumber() && line.at(i-1)!='_')))
-      break;
-    if (ch == '(') {
-      stack.append(i);
-    } else if (ch == ')' && !stack.isEmpty()) {
-      int opening = stack.takeLast();
-      pairs.insert(opening,i);
-      pairs.insert(i,opening);
-    }
-  }
-
-  int bracket = pairs.contains(pos-1) ? pos-1 : pos;
-  if (!pairs.contains(bracket)) return;
-
-  int positions[] = {bracket, pairs.value(bracket)};
-  for (int i=0; i<2; ++i) {
-    QTextEdit::ExtraSelection selection;
-    selection.format.setBackground(config.BracketBack.color);
-    if (config.BracketDefaultFore) {
-      selection.format.setForeground(palette().color(QPalette::Text));
-    } else {
-      selection.format.setForeground(config.BracketFore.color);
-      selection.format.setFontWeight(config.BracketFore.weight);
-      selection.format.setFontItalic(config.BracketFore.italic);
-    }
-    selection.cursor = QTextCursor(document());
-    selection.cursor.setPosition(block.position()+positions[i]);
-    selection.cursor.movePosition(QTextCursor::Right,QTextCursor::KeepAnchor);
-    selections.append(selection);
-  }
-  setExtraSelections(selections);
+// ---------------------------------------------------------------------
+void Nedit::setstyle()
+{
+  setcolors(this,config.EditFore,config.EditBack,config.EditSelt,config.EditSelb);
+  sethighlighter(highlight,document());
+  matchBrackets();
 }
 
 // ---------------------------------------------------------------------

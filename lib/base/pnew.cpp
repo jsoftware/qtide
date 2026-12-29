@@ -1,17 +1,9 @@
-#ifdef QT68
-#include <QGuiApplication>  // Detect dark/light style
-#endif
-
 #include <QBoxLayout>
 #include <QCheckBox>
 #include <QFileDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
-
-#ifdef QT68
-#include <QStyleHints>  // Detect dark/light style
-#endif
 
 #include "base.h"
 #include "pnew.h"
@@ -78,11 +70,7 @@ QWidget *Pnew::createfolderpanel()
   browse->setText("");
 
 #ifdef QT68
-  if (QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark) {
-    browse->setIcon(QIcon(":/images/folders-bold-dark.svg"));
-  } else {
-    browse->setIcon(QIcon(":/images/folders-bold-light.svg"));
-  }
+  browse->setIcon(QIcon(config.Dark ? ":/images/folders-bold-dark.svg" : ":/images/folders-bold-light.svg"));
 #else
   browse->setIcon(QIcon(":/images/dir.png"));
 #endif

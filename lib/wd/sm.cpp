@@ -1,7 +1,6 @@
 
 #include <QApplication>
 #include <QStyleFactory>
-#include <QStyleHints>
 
 #include "cmd.h"
 #include "font.h"
@@ -145,19 +144,13 @@ std::string smclose()
 std::string smcolorscheme()
 {
   std::string p=cmd.getparms();
-#ifdef QT68
-  if (p == "dark")
-    QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
-  else if (p == "light")
-    QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
-  else if (p == "default")
-    QGuiApplication::styleHints()->unsetColorScheme();
+  if (p=="dark" || p=="light")
+    config.setscheme(s2q(p));
+  else if (p=="default" || p=="system")
+    config.setscheme("system");
   else
     return smerror ("unrecognized colorscheme: " + p);
   return "";
-#else
-  return smerror ("smcolorscheme requires Qt6.8 or newer");
-#endif
 }
 
 // ---------------------------------------------------------------------

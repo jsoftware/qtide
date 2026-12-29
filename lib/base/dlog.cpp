@@ -12,8 +12,15 @@
 
 QFile *InputLogFile;
 
-int InputLogMax, InputLogPos;
+int InputLogMax;
 QStringList InputLog;
+
+// An entry has all lines of an explicit definition, separated by LF. In the
+// file, LF there is written as LogLF.
+static const QChar LogLF(0x1f);
+static bool InputLogOpen=false; // if J has not finished the last entry
+static int InputLogUp=0;        // steps up from the end of the log
+static QString InputDraft;      // input line at the end of the log
 
 void dlog_max();
 QStringList makeitems();
@@ -133,7 +140,13 @@ void Slog::showlist()
   QStringList p=LogList.last();
   t->setText(" " + Filter);
   s->clear();
-  s->addItems(p);
+  foreach (QString e,p) {
+    QString t=e.section('\n',0,0).left(250);
+    if (t.size()<e.size()) t+=" ...";
+    QListWidgetItem *w=new QListWidgetItem(t);
+    w->setData(Qt::UserRole,e);
+    s->addItem(w);
+  }
   s->setCurrentRow(p.size()-1);
 }
 
@@ -171,28 +184,40 @@ QStringList makeitems()
   QString s,t;
   QString p=tedit->getprompt();
   int len=p.size();
-  int maxwid=250;
   for (int i=0; i<InputLog.size(); i++) {
     t = s = InputLog.value(i);
     t.truncate(len);
     if (p == t)
       s.remove(0,len);
-    s=s.left(maxwid);
     items.append(s);
   }
   return qsremdups(items);
 }
 
 // ---------------------------------------------------------------------
-void dlog_add(QString s)
+// more: if s is read by J as part of the last sentence, i.e. it is a line
+// of an explicit definition
+void dlog_add(QString s, bool more)
 {
+  InputLogUp=0;
+  if (more && InputLogOpen) {
+    InputLog.last()+='\n'+s;
+    if (config.MaxInputLog>0) cfappend(InputLogFile,LogLF+s);
+    return;
+  }
   s=s.trimmed();
   if (s.size() == 0) return;
-  int i = InputLog.indexOf(s);
-  if (i >= 0)
-    InputLog.removeAt(i);
   InputLog.append(s);
-  if (config.MaxInputLog>0) cfappend(InputLogFile,s + "\n");
+  InputLogOpen=true;
+  if (config.MaxInputLog>0) cfappend(InputLogFile,"\n"+s);
+}
+
+// ---------------------------------------------------------------------
+// J has finished the last sentence
+void dlog_close()
+{
+  InputLogOpen=false;
+  InputLog=qsremdups(InputLog);
   dlog_max();
 }
 
@@ -206,12 +231,12 @@ QString dlog_get(void)
 void dlog_init()
 {
   InputLogMax = qMax(config.MaxInputLog,100);
-  InputLogPos = 0;
   if (config.MaxInputLog==0) return;
   InputLogFile = new QFile(config.ConfigPath.filePath("inputlog.dat"));
   QString s = cfread(InputLogFile);
   s.remove('\r');
   QStringList t = s.split("\n",_SkipEmptyParts);
+  t.replaceInStrings(LogLF,"\n");
   t = qsreverse(t);
   t.removeDuplicates();
   InputLog = qsreverse(t);
@@ -226,30 +251,32 @@ void dlog_max()
   if (p > 0)
     for (int i=0; i<p; i++)
       InputLog.removeFirst();
-  InputLogPos = InputLog.size();
 }
 
 // ---------------------------------------------------------------------
-QString dlog_scroll(int m)
+// move through the log as a shell does
+// s is the text of the input line. The text entered so far is kept
+// when moving up from the end of the log, and is given back on return
+// more: as in dlog_add. The lines of the definition are then given singly
+bool dlog_recall(int m, QString &s, bool more)
 {
-  int len, pos;
-  QString s;
-  len = InputLog.size();
-  if (len == 0) return "";
-  pos = std::max(0, std::min(len,InputLogPos + m));
-  if (pos == InputLogPos) return "";
-  InputLogPos = pos;
-  if (InputLogPos == len)
-    s = InputLog.at(len - 1);
-  else
-    s = InputLog.at(InputLogPos);
-  return config.DefIndent + s;
+  QStringList p=InputLog;
+  if (more && InputLogOpen)
+    p=p.mid(0,p.size()-1)+p.last().split('\n');
+  int len=p.size();
+  int up=qBound(0,InputLogUp-m,len);
+  if (up==InputLogUp) return false;
+  if (InputLogUp==0) InputDraft=s;
+  InputLogUp=up;
+  s=(up==0) ? InputDraft : p.at(len-up);
+  return true;
 }
 
 // ---------------------------------------------------------------------
 void dlog_set(QString s)
 {
   InputLog=s.split('\n',_SkipEmptyParts);
+  dlog_close();
   dlog_write();
 }
 
@@ -258,7 +285,7 @@ void dlog_set(QString s)
 void dlog_write()
 {
   if (config.MaxInputLog>0)
-    cfwrite(InputLogFile,qsremdups(InputLog).join("\n")+"\n");
+    cfwrite(InputLogFile,qsremdups(InputLog).replaceInStrings("\n",LogLF).join("\n"));
 }
 
 // ---------------------------------------------------------------------

@@ -44,21 +44,25 @@ if [ $? -eq 1 ]; then
   QM=qmake-qt5
 fi
 
+echo "Qt $($QM -query QT_VERSION)"
+
 if [ "$QMAKESPEC" != "macx-ios-clang" ] && [ "$QMAKESPEC" != "wasm-emscripten" ] && [ "$QMAKESPEC" != "android-clang" ] ; then
   cd lib
   if [ -n "$qmflag" ]; then
-    $QM "$qmflag" && make
+    $QM "$qmflag"
   else
-    $QM && make
+    $QM
   fi
+  make
   cd -
 
   cd main
   if [ -n "$qmflag" ]; then
-    $QM "$qmflag" && make
+    $QM "$qmflag"
   else
-    $QM && make
+    $QM
   fi
+  make
   cd -
 else
   if [ "$QMAKESPEC" = "macx-ios-clang" ] ; then

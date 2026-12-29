@@ -45,6 +45,9 @@ Note::Note()
     project.init();
   setAttribute(Qt::WA_DeleteOnClose);
   setFocusPolicy(Qt::StrongFocus);
+#if defined(QT610) && defined(__APPLE__)
+  setWindowFlag(Qt::NoTitleBarBackgroundHint);   // title bar in the color of the window
+#endif
   sideBarShow=true;
   QVBoxLayout *layout=new QVBoxLayout;
   layout->setContentsMargins(0, 0, 0, 0);

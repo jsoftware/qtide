@@ -13,12 +13,7 @@ extern QCompleter *completer;
 #include <QPrinterInfo>
 #endif
 #endif
-#ifdef QT68
-#include <QStyleHints>
-#include <QApplication>
-#include <QString>
-#include <QLatin1String>
-#endif
+#include <QStyle>
 
 #include "base.h"
 #include "ntabs.h"
@@ -44,38 +39,8 @@ Ntabs::Ntabs(Note *p)
   setTabsClosable(true);
   setUsesScrollButtons(true);
 
-#ifdef QT68
-  if (QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark) {
-    this->setStyleSheet(
-      "QTabBar::close-button {"
-      "image: url(:/images/x-bold-dark.svg);"
-      "margin-left: 4px;"
-      "margin-top: 3px;"
-      "margin-bottom: 1px;"
-      "}"
-      "QTabBar::close-button:hover {"
-      "background-color: #888888;"
-      "border: 1px solid #888888;"
-      "border-radius: 3px;"
-      "}"
-    );
-  } else {
-    this->setStyleSheet(
-      "QTabBar::close-button {"
-      "image: url(:/images/x-bold-light.svg);"
-      "margin-left: 4px;"
-      "margin-top: 3px;"
-      "margin-bottom: 1px;"
-      "}"
-      "QTabBar::close-button:hover {"
-      "background-color: #bbbbbb;"
-      "border: 1px solid #bbbbbb;"
-      "border-radius: 3px;"
-      "}"
-    );
-  }
-#endif
-
+  setstyle();
+  connect(&config, &Config::stylechanged, this, &Ntabs::setstyle);
   connect(this, SIGNAL(tabCloseRequested(int)),
           this, SLOT(tabCloseRequested(int)));
   connect(this, SIGNAL(currentChanged(int)),
@@ -263,6 +228,27 @@ void Ntabs::setmodified(int index,bool b)
     pnote->setWindowModified(b);
   ((Nedit *)widget(index))->document()->setModified(b);
   tabsetcolor(index,b);
+}
+
+// ---------------------------------------------------------------------
+void Ntabs::setstyle()
+{
+#ifdef QT68
+  tabBar()->setStyleSheet(QString(
+      "QTabBar::close-button {"
+      "image: url(:/images/x-bold-%1.svg);"
+      "margin-left: 4px;"
+      "margin-top: 3px;"
+      "margin-bottom: 1px;"
+      "}"
+      "QTabBar::close-button:hover {"
+      "background-color: %2;"
+      "border: 1px solid %2;"
+      "border-radius: 3px;"
+      "}").arg(config.Dark ? "dark" : "light",config.Dark ? "#888888" : "#bbbbbb"));
+#endif
+  for (int i=0; i<count(); i++)
+    tabsetcolor(i,((Nedit *)widget(i))->document()->isModified());
 }
 
 // ---------------------------------------------------------------------
@@ -546,20 +532,12 @@ int Ntabs::tabsaveOK(int index)
 // ---------------------------------------------------------------------
 void Ntabs::tabsetcolor(int index,bool ifmod)
 {
-#ifdef QT68
-  QString curstyle = QApplication::style()->objectName();
-  if(curstyle == QLatin1String("windowsvista")) {
-    tabBar()->setTabTextColor(index,ifmod ? Qt::red : Qt::black);
-    return;
-  }
-  if(Qt::ColorScheme::Dark == QGuiApplication::styleHints()->colorScheme()) {
-    tabBar()->setTabTextColor(index,ifmod ? Qt::red : Qt::white);
-  } else {
-    tabBar()->setTabTextColor(index,ifmod ? Qt::red : Qt::black);
-  }
-#else
-  tabBar()->setTabTextColor(index,ifmod ? Qt::red : Qt::black);
-#endif
+  // the windowsvista style has no dark mode
+  bool dark=config.Dark && QApplication::style()->objectName()!="windowsvista";
+  if (ifmod)
+    tabBar()->setTabTextColor(index,dark ? QColor(255,105,95) : QColor(Qt::red));
+  else
+    tabBar()->setTabTextColor(index,dark ? Qt::white : Qt::black);
 }
 
 // ---------------------------------------------------------------------

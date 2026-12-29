@@ -23,6 +23,15 @@ Eview::Eview(QWidget *parent) : PlainTextEditLn(parent)
   setFont(config.Font);
   type="view";
   showNos=TextViewNos;
+  setstyle();
+  connect(&config, &Config::stylechanged, this, &Eview::setstyle);
+}
+
+// ---------------------------------------------------------------------
+void Eview::setstyle()
+{
+  setcolors(this,config.ViewFore,config.ViewBack,config.ViewSelt,config.ViewSelb);
+  highlightCurrentLine();
 }
 
 // ---------------------------------------------------------------------
@@ -35,12 +44,6 @@ TextView::TextView(QString t,QString c,QString s)
   ev=new Eview(this);
   ev->document()->setPlainText(s);
   ev->moveCursor(QTextCursor::Start);
-  QPalette p = ev->palette();
-  p.setColor(QPalette::Base, config.ViewBack.color);
-  p.setColor(QPalette::Text, config.ViewFore.color);
-  p.setColor(QPalette::Highlight, config.ViewSelb.color);
-  p.setColor(QPalette::HighlightedText, config.ViewSelt.color);
-  ev->setPalette(p);
   zoom(0);
   max=false;
 

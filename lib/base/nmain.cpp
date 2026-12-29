@@ -1,10 +1,6 @@
 #include <QAction>
 #include <QBoxLayout>
 
-#ifdef QT68
-#include <QStyleHints>  // Detect dark/light style
-#endif
-
 #include "base.h"
 #include "nmain.h"
 #include "nedit.h"
@@ -27,6 +23,7 @@ Nmain::Nmain(Note *n)
   tabBar = new Ntabs(n);
   n->tabs = tabBar;
   toolBar = new QToolBar(0);
+  toolbarstyle(toolBar);
   layout->addWidget(toolBar,0,Qt::Alignment());
   layout->addWidget(tabBar,1,Qt::Alignment());
   createActions();
@@ -84,15 +81,8 @@ void Nmain::createToolBar()
 QAction *Nmain::makeact(QString id, QString icon, QString text)
 {
 #ifdef QT68
-  QString styleSuffix;
-
-  if (QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark) {
-    styleSuffix = "dark";
-  } else {
-    styleSuffix = "light";
-  }
-
-  QAction *r = new QAction(QIcon(":/images/" + icon + "-bold-" + styleSuffix + ".svg"),text,this);
+  QAction *r = new QAction(text,this);
+  setschemeicon(r, ":/images/" + icon + "-bold-light.svg");
 #else
   QAction *r = new QAction(QIcon(":/images/" + icon),text,this);
 #endif

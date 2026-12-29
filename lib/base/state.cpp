@@ -19,9 +19,6 @@
 #include <QLoggingCategory>
 #endif
 #include <QSettings>
-#ifdef QT68
-#include <QStyleHints> // Detect dark/light style
-#endif
 #include <QSyntaxHighlighter>
 #include <QTemporaryFile>
 #ifdef Q_OS_ANDROID
@@ -188,7 +185,6 @@ void Config::init()
   DefCmt="NB.";
   DefCCmt="NB.";
   DefExt=".ijs";
-  DefIndent="   ";
   DefTypes << "Scripts ijs"
            << "Text txt"
            << "SourceText ijs,ijt,jproj,txt"
@@ -239,6 +235,7 @@ void Config::init()
 
   initide();
   initstyle();
+  initscheme();
 
   DefFont=Font;
   DefProFont=app->font();
@@ -268,6 +265,7 @@ void initidec(QString f, QString t)
       "# Completion=false             if enable tab completion\n"
       "# CompletionFile=stdlib.txt    tab completion word list\n"
 #endif
+      "# ColorScheme=system           system, light or dark\n"
       "# ConfirmClose=false           confirm session close\n"
       "# ConfirmSave=false            confirm script save\n"
       "# CursorWidth=1                cursor width in session windows\n"
@@ -279,7 +277,7 @@ void initidec(QString f, QString t)
       "# FontSize=10                  font size\n"
       "# FontWeight=normal            font weight: normal or bold\n"
       "# KeepCursorPosOnRecall=false  if keep cursor position on line recall\n"
-      "# LineNumbers=false            if show line numbers\n"
+      "# LineNumbers=true             if show line numbers\n"
       "# MaxInputLog=100              max number in input log, 0 for none\n"
       "# MaxRecent=15                 max number in recent files\n"
       "# MaxVisibleItems=10           max visible items in combobox\n"
@@ -288,7 +286,7 @@ void initidec(QString f, QString t)
       "# Snapshotx=                   snapshots exclusion list\n"
       "# TabWidth=                    tab width (Qt default if empty)\n"
       "# Terminal=cmd                 show in terminal command\n"
-      "# TermSyntaxHighlight=false    if term has syntax highlighting\n"
+      "# TermSyntaxHighlight=true     if term has syntax highlighting of input\n"
       "# TrimTrailingWS=false         if remove trailing whitespace on save\n"
       "#\n"
       "# Initial xywh positions, with negative xy from opposite edge:\n"
@@ -323,7 +321,7 @@ void Config::initide()
 #ifdef __APPLE__
   filemanager="open";
   font="Menlo";
-  fontsize=14;
+  fontsize=16;
   terminal="/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal";
 #endif
 #ifdef _WIN32
@@ -346,6 +344,7 @@ void Config::initide()
   CompletionFile = s->value("Session/CompletionFile","stdlib.txt").toString();
 #endif
   BoxForm = s->value("Session/BoxForm",0).toInt();
+  ColorScheme = s->value("Session/ColorScheme","system").toString();
   ConfirmClose = s->value("Session/ConfirmClose",false).toBool();
   ConfirmSave = s->value("Session/ConfirmSave",false).toBool();
   CursorWidth = s->value("Session/CursorWidth",1).toInt();
@@ -360,7 +359,7 @@ void Config::initide()
   Font.setWeight(fontweight);
 
   KeepCursorPosOnRecall = s->value("Session/KeepCursorPosOnRecall",false).toBool();
-  LineNos = s->value("Session/LineNumbers",false).toBool();
+  LineNos = s->value("Session/LineNumbers",true).toBool();
 
   int len=s->value("Session/MaxInputLog",-1).toInt();
   if (len<0)
@@ -373,7 +372,7 @@ void Config::initide()
   Snapshots = s->value("Session/Snapshots",true).toInt();
   Snapshotx = s->value("Session/Snapshotx","").toString();
   TabWidth = readTabWidth(s->value("Session/TabWidth","").toString());
-  TermSyntaxHighlight = s->value("Session/TermSyntaxHighlight",false).toBool();
+  TermSyntaxHighlight = s->value("Session/TermSyntaxHighlight",true).toBool();
   TrimTrailingWS = s->value("Session/TrimTrailingWS",false).toBool();
 
   QStringList fx;
@@ -427,6 +426,7 @@ void Config::initide()
   s->setValue("Session/CompletionFile",CompletionFile);
 #endif
   s->setValue("Session/BoxForm",BoxForm);
+  s->setValue("Session/ColorScheme",ColorScheme);
   s->setValue("Session/ConfirmClose",ConfirmClose);
   s->setValue("Session/ConfirmSave",ConfirmSave);
   s->setValue("Session/CursorWidth",CursorWidth);
@@ -526,6 +526,7 @@ void curposide()
   s->setValue("Session/CompletionFile", CompletionFile);
 #endif
   s->setValue("Session/BoxForm", config.BoxForm);
+  s->setValue("Session/ColorScheme", config.ColorScheme);
   s->setValue("Session/ConfirmClose", config.ConfirmClose);
   s->setValue("Session/ConfirmSave", config.ConfirmSave);
   s->setValue("Session/CursorWidth", config.CursorWidth);
@@ -806,30 +807,6 @@ int state_run(int argc, char *argv[], const char *lib, bool fhs, int fshowide, v
 
   app = new QApplication(m_argc, m_argv);
 
-#ifdef QT68
-#if (defined(__APPLE__) && !defined(Q_OS_IOS))
-  // Animate tool bar buttons on hover and select for MacOS
-  if (QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark) {
-    app->setStyleSheet(
-      "QToolBar {background-color: #222222; border: none}"
-      "QToolButton:checked, QToolButton:selected, QToolButton:hover {"
-      "background-color: #555555;"
-      "border: 1px solid #555555;"
-      "border-radius: 6 px;"
-      "}"
-    );
-  } else {
-    app->setStyleSheet(
-      "QToolBar {background-color: #ffffff; border: none}"
-      "QToolButton:checked, QToolButton:selected, QToolButton:hover {"
-      "background-color: #cccccc;"
-      "border: 1px solid #cccccc;"
-      "border-radius: 6 px;"
-      "}"
-    );
-  }
-#endif
-#endif
 #ifndef ONEEVENTLOOP
   evloop=new QEventLoop();
   jevloop=new QEventLoop();

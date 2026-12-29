@@ -25,6 +25,7 @@ public slots:
 
 private slots:
   void matchBrackets();
+  void setstyle();
 
 private:
   void init_comments();

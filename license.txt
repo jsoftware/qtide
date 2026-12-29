@@ -1,0 +1,7 @@
+The JQt source is Copyright Jsoftware Inc., all rights reserved.
+It is published for reference and contributions. You may build it for your own use. Contact Jsoftware for other uses.
+
+Files from other sources, e.g. lib/QtWebsocket, lib/excel, lib/images and
+main/dllsrc, keep their own licenses.
+
+JQt uses the Qt libraries. Their licenses are in licenses/QtLibraries.

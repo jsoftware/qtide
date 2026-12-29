@@ -15,7 +15,7 @@ class Jcon : public QObject
 public:
   Jcon() {};
   void cmd(std::string s);
-  void cmddo(std::string s);
+  void cmddo(std::string s, bool line=false);
   void cmddop(std::string s);
   QString cmdr(std::string s);
   void immex(std::string s);
@@ -26,6 +26,7 @@ public:
   void set(QString s,std::string t);
 
   std::list <std::string> Sentence;
+  std::list <std::string> Later; // run after a definition is entered
 
 public slots:
   void cmdSentences();
@@ -33,6 +34,7 @@ public slots:
 private:
   void cmddos();
   void cmdSentence(std::string s);
+  void putSentence(std::string s, bool line);
 
 };
 

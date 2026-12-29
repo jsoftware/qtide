@@ -46,10 +46,11 @@ protected:
 };
 
 // ---------------------------------------------------------------------
-void dlog_add(QString);
+void dlog_add(QString,bool more=false);
+void dlog_close();
 QString dlog_get();
 void dlog_init();
-QString dlog_scroll(int);
+bool dlog_recall(int,QString &,bool more);
 void dlog_set(QString);
 void dlog_write();
 

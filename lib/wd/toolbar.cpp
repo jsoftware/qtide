@@ -8,6 +8,7 @@
 #include "pane.h"
 #include "toolbar.h"
 #include "wd.h"
+#include "../base/state.h"
 
 #ifdef Q_OS_ANDROID
 extern float DM_density;
@@ -19,6 +20,7 @@ ToolBar::ToolBar(std::string n, std::string s, Form *f, Pane *p) : Child(n,s,f,p
   type="toolbar";
 
   QToolBar *w=new QToolBar;
+  toolbarstyle(w);
   widget=(QWidget*) w;
   QString qn=s2q(n);
   QStringList opt=qsplit(s);
@@ -80,6 +82,9 @@ void ToolBar::makeact(QStringList opt)
 #endif
   a->setObjectName(id);
   acts.append(a);
+  // e.g. the icons of the debugger
+  QString f=s2q(iconFile);
+  if (f.endsWith("-light.svg") || f.endsWith("-dark.svg")) setschemeicon(a,f);
 }
 
 // ---------------------------------------------------------------------

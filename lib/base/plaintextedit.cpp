@@ -68,7 +68,7 @@ void PlainTextEdit::printPreview(QPrinter * printer)
 PlainTextEditLn::PlainTextEditLn(QWidget *parent) : PlainTextEdit(parent)
 {
   lineNumberArea = new LineNumberArea(this);
-  document()->setDocumentMargin(0);
+  document()->setDocumentMargin(4);   // space between the line numbers and the text
 
   setCursorWidth(config.CursorWidth);
   settabwidth();
@@ -101,6 +101,7 @@ void PlainTextEditLn::highlightCurrentLine()
 }
 
 // ---------------------------------------------------------------------
+// a space, the numbers, and a margin with room for a breakpoint
 int PlainTextEditLn::lineNumberAreaWidth()
 {
   if (!showlineNumbers()) return 2;
@@ -111,28 +112,33 @@ int PlainTextEditLn::lineNumberAreaWidth()
     ++digits;
   }
   digits=qMax(2,digits);
+  return digitwidth()*(digits+1) + fontMetrics().height();
+}
+
+// ---------------------------------------------------------------------
+int PlainTextEditLn::digitwidth()
+{
 #ifdef QT512
-  int space = 10 + fontMetrics().horizontalAdvance(QLatin1Char('9')) * digits;
+  return fontMetrics().horizontalAdvance(QLatin1Char('9'));
 #else
-  int space = 10 + fontMetrics().width(QLatin1Char('9')) * digits;
+  return fontMetrics().width(QLatin1Char('9'));
 #endif
-  return space;
 }
 
 // ---------------------------------------------------------------------
 void PlainTextEditLn::lineNumberAreaPaintEvent(QPaintEvent *event)
 {
-  if (!showlineNumbers()) {
-    QPainter painter(lineNumberArea);
-    QColor backColor = (type=="edit") ? config.EditBack.color : config.ViewBack.color;
-    painter.fillRect(event->rect(),backColor);
-    return;
-  }
-
   QPainter painter(lineNumberArea);
-  QColor fillColor = (type=="edit") ? config.EditHigh.color : config.ViewHigh.color;
+  QColor fillColor = (type=="edit") ? config.EditBack.color : config.ViewBack.color;
   painter.fillRect(event->rect(), fillColor);
+  if (!showlineNumbers()) return;
 
+  // weaker than the text, halfway to the background
+  QColor c = (type=="edit") ? config.EditFore.color : config.ViewFore.color;
+  painter.setPen(QColor((c.red()+fillColor.red())/2,(c.green()+fillColor.green())/2,
+                        (c.blue()+fillColor.blue())/2));
+
+  int h = fontMetrics().height();
   QTextBlock block = firstVisibleBlock();
   int blockNumber = block.blockNumber();
   int top = (int) blockBoundingGeometry(block).translated(contentOffset()).top();
@@ -140,15 +146,26 @@ void PlainTextEditLn::lineNumberAreaPaintEvent(QPaintEvent *event)
   while (block.isValid() && top <= event->rect().bottom()) {
     if (block.isVisible() && bottom >= event->rect().top()) {
       QString number = QString::number(blockNumber + 1);
-      painter.setPen(Qt::black);
-      painter.drawText(0, top, lineNumberArea->width()-5, fontMetrics().height(),
-                       Qt::AlignRight, number);
+      painter.drawText(0, top, lineNumberArea->width()-h, h, Qt::AlignRight, number);
     }
     block = block.next();
     top = bottom;
     bottom = top + (int) blockBoundingRect(block).height();
     ++blockNumber;
   }
+}
+
+// ---------------------------------------------------------------------
+// the selection for the current line does not include the document margin
+void PlainTextEditLn::paintEvent(QPaintEvent *e)
+{
+  if (!isReadOnly()) {
+    QRect r = cursorRect();
+    QPainter painter(viewport());
+    painter.fillRect(0, r.top(), viewport()->width(), r.height(),
+                     (type=="edit") ? config.EditHigh.color : config.ViewHigh.color);
+  }
+  PlainTextEdit::paintEvent(e);
 }
 
 // ---------------------------------------------------------------------

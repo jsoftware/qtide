@@ -55,14 +55,27 @@ QTextBlock TextEdit::firstVisibleBlock()
 // ---------------------------------------------------------------------
 void TextEdit::highlightCurrentLine()
 {
+  int p=readcurpos();
+  highlightLines(p,p);
+}
+
+// ---------------------------------------------------------------------
+// highlight from the start of a line at bgn to the line with end. That line
+// is given as a position, since it may have no end of line to select
+void TextEdit::highlightLines(int bgn, int end)
+{
   QList<QTextEdit::ExtraSelection> extraSelections;
   QTextEdit::ExtraSelection selection;
   QColor lineColor = (type==0)?config.TermHigh.color:config.EditHigh.color;
   selection.format.setBackground(lineColor);
   selection.format.setProperty(QTextFormat::FullWidthSelection, true);
   selection.cursor = textCursor();
-  selection.cursor.clearSelection();
+  selection.cursor.setPosition(end);
   extraSelections.append(selection);
+  if (bgn<end) {
+    selection.cursor.setPosition(bgn,QTextCursor::KeepAnchor);
+    extraSelections.append(selection);
+  }
   setExtraSelections(extraSelections);
 }
 
@@ -106,11 +119,12 @@ void TextEdit::homeshift()
 // ---------------------------------------------------------------------
 void TextEdit::newblock()
 {
-  if (toPlainText().length() > 0) {
-    QTextCursor c = textCursor();
-    c.movePosition(QTextCursor::End);
+  QTextCursor c = textCursor();
+  c.movePosition(QTextCursor::End);
+  if (document()->isEmpty())
+    c.setBlockFormat(blockfmt);
+  else
     c.insertBlock(blockfmt,charfmt);
-  }
 }
 
 #ifndef QT_NO_PRINTER

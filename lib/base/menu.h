@@ -54,6 +54,7 @@ private:
   void createscriptMenu();
   void createselMenu();
   void createtoolsMenu(QString s);
+  void createschemeMenu();
   void createviewMenu(QString s);
   void createwindowMenu(QString s);
 

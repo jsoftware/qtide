@@ -2,6 +2,7 @@
 #define HIGHJ_H
 
 #include <QSyntaxHighlighter>
+#include <QTextEdit>
 #include "../base/base.h"
 #include "../base/style.h"
 
@@ -28,12 +29,6 @@ private:
   };
   QVector<HighlightingRule> highlightingRules;
 
-  QRegExp commentStartExpression;
-  QRegExp commentEndExpression;
-  QRegExp noundefStartExpression;
-  QRegExp noundefEndExpression;
-  QRegExp NBPattern;
-
   QTextCharFormat controlFormat;
   QTextCharFormat numberFormat;
   QTextCharFormat nounFormat;
@@ -45,6 +40,21 @@ private:
   QTextCharFormat multiLineCommentFormat;
   QTextCharFormat stringFormat;
   QTextCharFormat functionFormat;
+};
+
+// the word at the cursor and its partner, e.g. ( and ) or if. and end.
+QList<QTextEdit::ExtraSelection> highpair(const QTextCursor &c);
+
+// term: highlights only the lines marked as J code, i.e. not the output
+class HighTerm : public Highj
+{
+
+public:
+  HighTerm(QTextDocument *parent=0) : Highj(parent) {}
+  static const int CodeLine=QTextFormat::UserProperty;
+
+protected:
+  void highlightBlock(const QString &text);
 };
 
 #endif

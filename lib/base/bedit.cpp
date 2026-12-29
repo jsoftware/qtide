@@ -24,7 +24,6 @@ Bedit::Bedit(QWidget *parent) : PlainTextEditLn(parent)
   cu0 = textCursor();
 #endif
   lineNumberArea = new LineNumberArea(this);
-  document()->setDocumentMargin(0);
 
   connect(this, SIGNAL(blockCountChanged(int)), this, SLOT(updateLineNumberAreaWidth(int)));
   connect(this, SIGNAL(updateRequest(QRect,int)), this, SLOT(updateLineNumberArea(QRect,int)));

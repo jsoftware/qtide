@@ -55,9 +55,11 @@ public slots:
   void updateLineNumberAreaWidth(int newBlockCount);
 
 protected:
+  void paintEvent(QPaintEvent *event);
   void resizeEvent(QResizeEvent *event);
 
 private:
+  int digitwidth();
 
 };
 
