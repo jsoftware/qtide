@@ -91,13 +91,13 @@ h() { sudo pkg install -y "$@"; }
 if [ "$1" = "linux" ] || [ "$1" = "raspberry" ]; then
   if [ "$Qtver1" = "4" ]; then
     sudo apt-get update -y
-    sudo apt-get upgrade -y
+#    sudo apt-get upgrade -y
     f libqt4-dev
     f libqt4-opengl-dev
     f libqt4-svg
   elif [ "$Qtver1" = "5" ]; then
     sudo apt-get update -y
-    sudo apt-get upgrade -y
+#    sudo apt-get upgrade -y
     f libssh-gcrypt-4
     f libpulse-dev
     f qtbase5-dev
@@ -112,7 +112,7 @@ if [ "$1" = "linux" ] || [ "$1" = "raspberry" ]; then
     f libqt5websockets5-dev
   elif [ "$Qtver1" = "6" ]; then
     sudo apt-get update -y
-    sudo apt-get upgrade -y
+#    sudo apt-get upgrade -y
     f libpulse0
     f libpulse-dev
     f qmake6
