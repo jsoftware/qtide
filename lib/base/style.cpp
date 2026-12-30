@@ -22,43 +22,43 @@ struct StyleDef {
 };
 
 // The colors are based on Selenized by Jan Warchol, with one for each part of
-// speech as in Juno. Adverbs and conjunctions are mostly single thin characters,
-// therefore bold for light. Adverbs are blue there, dark cyan looks almost black.
+// speech as in Juno. Light has a softer background and text. Adverbs are blue
+// there, dark cyan looks almost black.
 static const StyleDef styledefs[]= {
-  {"Edit/fore", &Config::EditFore, "0 0 0", "201 211 212"},
-  {"Edit/back", &Config::EditBack, "251 243 219", "26 36 40"},
-  {"Edit/high", &Config::EditHigh, "255 251 240", "37 52 58"},
-  {"Edit/selt", &Config::EditSelt, "0 0 0", "201 211 212"},
-  {"Edit/selb", &Config::EditSelb, "242 216 132", "56 80 90"},
+  {"Edit/fore", &Config::EditFore, "20 25 27", "201 211 212"},
+  {"Edit/back", &Config::EditBack, "245 238 216", "26 36 40"},
+  {"Edit/high", &Config::EditHigh, "250 246 233", "37 52 58"},
+  {"Edit/selt", &Config::EditSelt, "20 25 27", "201 211 212"},
+  {"Edit/selb", &Config::EditSelb, "236 211 131", "56 80 90"},
 
-  {"Term/fore", &Config::TermFore, "0 0 0", "201 211 212"},
-  {"Term/back", &Config::TermBack, "251 243 219", "26 36 40"},
-  {"Term/high", &Config::TermHigh, "255 251 240", "37 52 58"},
-  {"Term/selt", &Config::TermSelt, "0 0 0", "201 211 212"},
-  {"Term/selb", &Config::TermSelb, "242 216 132", "56 80 90"},
+  {"Term/fore", &Config::TermFore, "20 25 27", "201 211 212"},
+  {"Term/back", &Config::TermBack, "245 238 216", "26 36 40"},
+  {"Term/high", &Config::TermHigh, "250 246 233", "37 52 58"},
+  {"Term/selt", &Config::TermSelt, "20 25 27", "201 211 212"},
+  {"Term/selb", &Config::TermSelb, "236 211 131", "56 80 90"},
 
-  {"View/fore", &Config::ViewFore, "0 0 0", "201 211 212"},
-  {"View/back", &Config::ViewBack, "251 243 219", "26 36 40"},
-  {"View/high", &Config::ViewHigh, "255 251 240", "37 52 58"},
-  {"View/selt", &Config::ViewSelt, "0 0 0", "201 211 212"},
-  {"View/selb", &Config::ViewSelb, "242 216 132", "56 80 90"},
+  {"View/fore", &Config::ViewFore, "20 25 27", "201 211 212"},
+  {"View/back", &Config::ViewBack, "245 238 216", "26 36 40"},
+  {"View/high", &Config::ViewHigh, "250 246 233", "37 52 58"},
+  {"View/selt", &Config::ViewSelt, "20 25 27", "201 211 212"},
+  {"View/selb", &Config::ViewSelb, "236 211 131", "56 80 90"},
 
-  {"Class/adverb", &Config::adverbStyle, "0 70 240 bold", "64 198 184"},
+  {"Class/adverb", &Config::adverbStyle, "0 70 240", "64 198 184"},
   {"Class/comment", &Config::commentStyle, "95 103 100 italic", "139 153 156 italic"},
-  {"Class/conjunction", &Config::conjunctionStyle, "57 118 0 bold", "129 197 68"},
-  {"Class/control", &Config::controlStyle, "155 65 1", "254 154 98"},
+  {"Class/conjunction", &Config::conjunctionStyle, "50 108 0", "129 197 68"},
+  {"Class/control", &Config::controlStyle, "155 65 1", "235 154 108"},
   {"Class/function", &Config::functionStyle, "107 72 169", "198 162 255"},
-  {"Class/noun", &Config::nounStyle, "166 34 120", "254 142 205"},
-  {"Class/noundef", &Config::noundefStyle, "166 34 120", "254 142 205"},
-  {"Class/number", &Config::numberStyle, "166 34 120", "254 142 205"},
-  {"Class/string", &Config::stringStyle, "166 34 120", "254 142 205"},
+  {"Class/noun", &Config::nounStyle, "166 34 120", "235 145 196"},
+  {"Class/noundef", &Config::noundefStyle, "166 34 120", "235 145 196"},
+  {"Class/number", &Config::numberStyle, "166 34 120", "235 145 196"},
+  {"Class/string", &Config::stringStyle, "166 34 120", "235 145 196"},
   {"Class/verb", &Config::verbStyle, "107 72 169", "198 162 255"},
 };
 
 // light, dark
-static const char *bracketBack[] = {"195 219 151", "54 84 44"};
+static const char *bracketBack[] = {"190 214 148", "54 84 44"};
 static const char *bracketFore = "default";
-static const char *bracketMiss[] = {"251 184 166", "115 52 53"};
+static const char *bracketMiss[] = {"247 180 162", "115 52 53"};
 static const char *bracketDocumentation =
   "# Bracket definitions are:\n"
   "#  back = background color of matching words, e.g. ( ) or if. end.\n"
