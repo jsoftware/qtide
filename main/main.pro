@@ -214,6 +214,10 @@ win32:HEADERS += dllsrc/jexe.h dllsrc/jdllcom.h dllsrc/jdlltype.h
 # macOS-specific sources (Objective-C).
 macx:!ios:OBJECTIVE_SOURCES += disableWindowTabbing.mm
 macx:!ios:LIBS += -framework AppKit
+ios {
+  OBJECTIVE_SOURCES += redminedevicehelper.mm
+  HEADERS += redminedevicehelper.h
+}
 
 win32-msvc*:DEFINES += _CRT_SECURE_NO_WARNINGS
 win32-arm64*:DEFINES += _CRT_SECURE_NO_WARNINGS
@@ -223,7 +227,7 @@ win32-clang-g++:QMAKE_LFLAGS += -static-libgcc
 win32-msvc*:QMAKE_CXXFLAGS += -WX
 win32-arm64*:QMAKE_CXXFLAGS += -WX
 win32-clang-msvc:QMAKE_CXXFLAGS += -WX
-macx:isEmpty(QMAKE_APPLE_DEVICE_ARCHS):QMAKE_APPLE_DEVICE_ARCHS = x86_64 arm64
+macx:!ios:isEmpty(QMAKE_APPLE_DEVICE_ARCHS):QMAKE_APPLE_DEVICE_ARCHS = x86_64 arm64
 macx:QMAKE_CXXFLAGS += -Wno-implicit-function-declaration
 macx:QMAKE_CXXFLAGS_WARN_ON += -Wno-unused-private-field
 macx:QMAKE_RPATHDIR += @executable_path/../Qt/Frameworks

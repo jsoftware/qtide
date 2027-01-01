@@ -15,7 +15,7 @@
 #include <string.h>
 #include <inttypes.h>
 #include <unistd.h>
-#if !defined(Q_OS_IOS) && !defined(Q_OS_WASM)
+#if !defined(JQTSTATIC)
 #include <dlfcn.h>
 #define GETPROCADDRESS(h,p)	dlsym(h,p)
 #endif

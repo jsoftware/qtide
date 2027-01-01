@@ -180,51 +180,53 @@ jobs:
     needs: all
     name: JQtide (Linux arm)
     runs-on: ubuntu-24.04-arm
+    env:
+      QTVERSION: 6.4.2
+    outputs:
+      qtversion: ${{ steps.qtver.outputs.version }}
     steps:
       - name: Check Git repository
         uses: actions/checkout@v6
         with:
           submodules: recursive
 
-      - name: Setup Environment (Linux arm)
-        run: |
-          script/install-rpi.sh
-          sudo apt-get update -y
+      - name: Export Qt version output
+        id: qtver
+        shell: bash
+        run: echo "version=${QTVERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Qt installation
-        id: qt-cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ github.workspace }}/Qt
-          key: qt-linux-arm64-${{ env.QTVERSION }}-full-v1
-
-      - name: Install Qt from source
-        if: steps.qt-cache.outputs.cache-hit != 'true'
-        uses: jurplel/install-qt-action@v4
-        with:
-          aqtversion: "==3.3.*"
-          version: ${{ env.QTVERSION }}
-          host: "linux_arm64"
-          target: "desktop"
-          arch: "linux_gcc_arm64"
-          dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtmultimedia qtwebengine qtwebchannel qtpositioning"
-
-      - name: Detect installed Qt version
+      - name: Build in Debian Bookworm arm64 container
         shell: bash
         run: |
-          QT_DIR="$(find "${{ github.workspace }}/Qt" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1)"
-          DETECTED_QT="$(basename "$QT_DIR" 2>/dev/null || true)"
-          if [ -x "$QT_DIR/gcc_arm64/bin/qmake" ]; then
-            DETECTED_QT="$("$QT_DIR/gcc_arm64/bin/qmake" -query QT_VERSION 2>/dev/null || echo "$DETECTED_QT")"
-          fi
-          if [ -n "$DETECTED_QT" ]; then
-            echo "QTVERSION=$DETECTED_QT" >> "$GITHUB_ENV"
-            echo "Detected Qt version: $DETECTED_QT"
-          fi
+          docker run --rm \
+            -e GITHUB_WORKSPACE=/work \
+            -e RUNNER_ARCH=ARM64 \
+            -e DEBIAN_FRONTEND=noninteractive \
+            -v "${{ github.workspace }}:/work" \
+            -w /work \
+            debian:bookworm \
+            bash -lc '
+              set -evx
+              apt-get update -y
+              apt-get install -y --no-install-recommends \
+                ca-certificates curl git sudo build-essential pkg-config \
+                libomp5 libopenblas0-pthread
+              script/installqt.sh raspberry arm64 6.4.2
+              DISTRO_QT="$(qmake6 -query QT_VERSION 2>/dev/null || echo 6.4.2)"
+              echo "$DISTRO_QT" > /work/.qt_version
+              echo "Detected Qt version: $DISTRO_QT"
+              script/makelinux.sh raspberry arm64 "$DISTRO_QT"
+            '
 
-      - name: Compile JQtide
-        run: script/makelinux.sh raspberry arm64 ${{ env.QTVERSION }}
+      - name: Sync detected Qt version
+        shell: bash
+        run: |
+          if [ -f .qt_version ]; then
+            DETECTED_QT="$(cat .qt_version)"
+            echo "QTVERSION=$DETECTED_QT" >> "$GITHUB_ENV"
+            echo "version=$DETECTED_QT" >> "$GITHUB_OUTPUT"
+            rm -f .qt_version
+          fi
 
       - name: Normalize archive permissions for non-root users
         run: chmod -R a+rX ./*.tar.gz 2>/dev/null || true
@@ -980,7 +982,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}\Qt
-          key: qt-win-msvc2022-arm64-${{ env.QTVERSION }}-full-v1
+          key: qt-win-msvc2022-arm64-${{ env.QTVERSION }}-slim-v1
 
       - name: Install Qt from source
         if: steps.qt-cache.outputs.cache-hit != 'true'
@@ -991,7 +993,7 @@ jobs:
           target: "desktop"
           arch: "win64_msvc2022_arm64"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtmultimedia qtwebengine qtwebchannel qtpositioning"
+          modules: "qt5compat qtwebsockets"
           aqtversion: "==3.3.*"
 
       - name: Detect installed Qt version
@@ -1021,7 +1023,6 @@ jobs:
         with:
           name: pkg-jqt-winarm64
           path: |
-            jqt-winarm64.zip
             jqt-winarm64-slim.zip
           if-no-files-found: error
           overwrite: true
@@ -1030,7 +1031,7 @@ jobs:
         uses: ncipollo/release-action@v1
         with:
           tag: build
-          artifacts: "jqt-winarm64.zip,jqt-winarm64-slim.zip"
+          artifacts: "jqt-winarm64-slim.zip"
           token: ${{ secrets.GITHUB_TOKEN }}
           allowUpdates: true
           replacesArtifacts: true
@@ -1050,7 +1051,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/Qt
-          key: qt-wasm-multithread-${{ env.QTVERSION }}-full-v1
+          key: qt-wasm-multithread-${{ env.QTVERSION }}-slim-v1
 
       - name: Install Qt from source wasm
         if: steps.qt-cache.outputs.cache-hit != 'true'
@@ -1061,7 +1062,7 @@ jobs:
           target: "wasm"
           arch: "wasm_multithread"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtmultimedia"
+          modules: "qt5compat"
           aqtversion: "==3.3.*"
 
       - name: Install emsdk
@@ -1106,7 +1107,6 @@ jobs:
         with:
           name: pkg-jqt-wasm32
           path: |
-            jqt-wasm32.tar.gz
             jqt-wasm32-slim.tar.gz
           if-no-files-found: error
           overwrite: true
@@ -1115,7 +1115,7 @@ jobs:
         uses: ncipollo/release-action@v1
         with:
           tag: build
-          artifacts: "jqt-wasm32.tar.gz,jqt-wasm32-slim.tar.gz"
+          artifacts: "jqt-wasm32-slim.tar.gz"
           token: ${{ secrets.GITHUB_TOKEN }}
           allowUpdates: true
           replacesArtifacts: true
@@ -1135,7 +1135,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/Qt
-          key: qt-wasm-multithread-${{ env.QTVERSION }}-full-v1
+          key: qt-wasm-multithread-${{ env.QTVERSION }}-slim-v1
 
       - name: Install Qt from source wasm
         if: steps.qt-cache.outputs.cache-hit != 'true'
@@ -1146,7 +1146,7 @@ jobs:
           target: "wasm"
           arch: "wasm_multithread"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtmultimedia"
+          modules: "qt5compat"
           aqtversion: "==3.3.*"
 
       - name: Install emsdk
@@ -1191,7 +1191,6 @@ jobs:
         with:
           name: pkg-jqt-wasm64
           path: |
-            jqt-wasm64.tar.gz
             jqt-wasm64-slim.tar.gz
           if-no-files-found: error
           overwrite: true
@@ -1200,7 +1199,7 @@ jobs:
         uses: ncipollo/release-action@v1
         with:
           tag: build
-          artifacts: "jqt-wasm64.tar.gz,jqt-wasm64-slim.tar.gz"
+          artifacts: "jqt-wasm64-slim.tar.gz"
           token: ${{ secrets.GITHUB_TOKEN }}
           allowUpdates: true
           replacesArtifacts: true
@@ -1276,7 +1275,6 @@ jobs:
         with:
           name: pkg-jqt-ios
           path: |
-            jqt-ios.tar.gz
             jqt-ios-slim.tar.gz
           if-no-files-found: error
           overwrite: true
@@ -1285,7 +1283,7 @@ jobs:
         uses: ncipollo/release-action@v1
         with:
           tag: build
-          artifacts: "jqt-ios.tar.gz,jqt-ios-slim.tar.gz"
+          artifacts: "jqt-ios-slim.tar.gz"
           token: ${{ secrets.GITHUB_TOKEN }}
           allowUpdates: true
           replacesArtifacts: true
@@ -1357,7 +1355,6 @@ jobs:
         with:
           name: pkg-jqt-ios-sim
           path: |
-            jqt-ios-sim.tar.gz
             jqt-ios-sim-slim.tar.gz
           if-no-files-found: error
           overwrite: true
@@ -1367,7 +1364,7 @@ jobs:
         uses: ncipollo/release-action@v1
         with:
           tag: build
-          artifacts: "jqt-ios-sim.tar.gz,jqt-ios-sim-slim.tar.gz"
+          artifacts: "jqt-ios-sim-slim.tar.gz"
           token: ${{ secrets.GITHUB_TOKEN }}
           allowUpdates: true
           replacesArtifacts: true
@@ -1552,6 +1549,8 @@ jobs:
     needs: jqtrpi64arm
     name: Jinstall (Linux arm)
     runs-on: ubuntu-24.04-arm
+    env:
+      QTVERSION: ${{ needs.jqtrpi64arm.outputs.qtversion }}
     steps:
       - name: Check Git repository
         uses: actions/checkout@v6
@@ -1563,50 +1562,31 @@ jobs:
         with:
           name: pkg-jqt-rpi64
 
-      - name: Setup Environment (Linux arm)
-        run: |
-          script/install-rpi.sh
-          sudo apt-get update -y
-          sudo apt-get install -y unzip
-
-      - name: Cache Qt installation
-        id: qt-cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ github.workspace }}/Qt
-          key: qt-linux-arm64-${{ env.QTVERSION }}-full-v1
-
-      - name: Install Qt from source
-        if: steps.qt-cache.outputs.cache-hit != 'true'
-        uses: jurplel/install-qt-action@v4
-        with:
-          aqtversion: "==3.3.*"
-          version: ${{ env.QTVERSION }}
-          host: "linux_arm64"
-          target: "desktop"
-          arch: "linux_gcc_arm64"
-          dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtmultimedia qtwebengine qtwebchannel qtpositioning"
-
-      - name: Detect installed Qt version
+      - name: Test Jinstall in Debian Bookworm arm64 container
         shell: bash
         run: |
-          QT_DIR="$(find "${{ github.workspace }}/Qt" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1)"
-          DETECTED_QT="$(basename "$QT_DIR" 2>/dev/null || true)"
-          if [ -x "$QT_DIR/gcc_arm64/bin/qmake" ]; then
-            DETECTED_QT="$("$QT_DIR/gcc_arm64/bin/qmake" -query QT_VERSION 2>/dev/null || echo "$DETECTED_QT")"
-          fi
-          if [ -n "$DETECTED_QT" ]; then
-            echo "QTVERSION=$DETECTED_QT" >> "$GITHUB_ENV"
-            echo "Detected Qt version: $DETECTED_QT"
-          fi
-
-      - name: Test Jinstall
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          script/installxcb.sh raspberry arm64
-          script/testinstall.sh raspberry arm64
+          docker run --rm \
+            -e GITHUB_WORKSPACE=/work \
+            -e RUNNER_ARCH=ARM64 \
+            -e QT_QPA_PLATFORM=offscreen \
+            -e QTVERSION="${{ env.QTVERSION }}" \
+            -e DEBIAN_FRONTEND=noninteractive \
+            -v "${{ github.workspace }}:/work" \
+            -w /work \
+            debian:bookworm \
+            bash -lc '
+              set -evx
+              apt-get update -y
+              apt-get install -y --no-install-recommends \
+                ca-certificates curl wget unzip sudo \
+                libpulse0 libxcb-cursor0 \
+                libqt6core6 libqt6gui6 libqt6widgets6 libqt6network6 \
+                libqt6printsupport6 libqt6opengl6 libqt6core5compat6 \
+                libqt6websockets6 libqt6multimedia6 libqt6multimediawidgets6 \
+                libqt6webenginewidgets6
+              script/installxcb.sh raspberry arm64
+              script/testinstall.sh raspberry arm64 "${QTVERSION:-6.4.2}"
+            '
 
   jinstall_jqtrpi32raspbian:
     needs: jqtrpi32raspbian
@@ -2021,7 +2001,8 @@ jobs:
       - name: Test Jinstall (wasm32)
         shell: bash
         run: |
-          echo "No host/browser jinstall test configured for wasm"
+          ls -la jqt-wasm32-slim.tar.gz
+          echo "No host/browser jinstall test configured for wasm (slim-only)"
 
   jinstall_jqtwasm64:
     needs: jqtwasm64
@@ -2041,7 +2022,8 @@ jobs:
       - name: Test Jinstall (wasm64)
         shell: bash
         run: |
-          echo "No host/browser jinstall test configured for wasm64"
+          ls -la jqt-wasm64-slim.tar.gz
+          echo "No host/browser jinstall test configured for wasm64 (slim-only)"
 
   jinstall_jqtios_sim:
     needs: jqtios_sim
@@ -2058,53 +2040,25 @@ jobs:
         with:
           name: pkg-jqt-ios-sim
 
-      - name: Smoke test in headless iOS Simulator
+      - name: Verify iOS simulator static library archive
         shell: bash
         run: |
           set -euo pipefail
           rm -rf /tmp/ios-sim-test && mkdir -p /tmp/ios-sim-test
           tar -xzf jqt-ios-sim-slim.tar.gz -C /tmp/ios-sim-test
           ls -la /tmp/ios-sim-test
-          APP_PATH="$(find /tmp/ios-sim-test -maxdepth 3 -name '*.app' -print -quit)"
-          if [ -z "$APP_PATH" ]; then
-            echo "ERROR: No .app bundle found in jqt-ios-sim-slim.tar.gz" >&2
+          LIB_PATH="$(find /tmp/ios-sim-test -maxdepth 3 -name 'libjqt.a' -print -quit)"
+          if [ -z "$LIB_PATH" ]; then
+            echo "ERROR: No libjqt.a found in jqt-ios-sim-slim.tar.gz" >&2
             exit 1
           fi
-          BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")"
-          SIM_UDID="$(python3 - << 'EOF'
-          import json, subprocess, sys
-          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
-          for runtime, devices in sorted(data.get("devices", {}).items(), reverse=True):
-              if "iOS" not in runtime:
-                  continue
-              for d in devices:
-                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
-                      print(d["udid"])
-                      sys.exit(0)
-          sys.exit(1)
-          EOF
-          )"
-          echo "Using simulator $SIM_UDID for $BUNDLE_ID ($APP_PATH)"
-          cleanup() {
-            xcrun simctl shutdown "$SIM_UDID" 2>/dev/null || true
-          }
-          trap cleanup EXIT
-          xcrun simctl boot "$SIM_UDID"
-          xcrun simctl bootstatus "$SIM_UDID" -b
-          xcrun simctl install "$SIM_UDID" "$APP_PATH"
-          xcrun simctl launch --terminate-running-process "$SIM_UDID" "$BUNDLE_ID"
-          sleep 5
-          xcrun simctl io "$SIM_UDID" screenshot ios-sim-smoke.png
-          echo "iOS simulator headless smoke test passed."
-
-      - name: Upload iOS simulator screenshot
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: smoke-ios-sim
-          path: ios-sim-smoke.png
-          if-no-files-found: ignore
-          overwrite: true
+          file "$LIB_PATH"
+          lipo -info "$LIB_PATH"
+          if find /tmp/ios-sim-test -maxdepth 3 -name '*.dylib' -o -name '*.so' | grep -q .; then
+            echo "ERROR: Unexpected shared library found in jqt-ios-sim-slim.tar.gz" >&2
+            exit 1
+          fi
+          echo "iOS simulator static library verification passed."
 
   jinstall_jqtandroid:
     needs: jqtandroid

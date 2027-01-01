@@ -52,7 +52,7 @@ extern QString AndroidPackage;
 void * hjdll=0;
 
 static char pathetcpx[PLEN];
-#if !defined(Q_OS_IOS) && !defined(Q_OS_WASM) && !defined(Q_OS_ANDROID)
+#if !defined(JQTSTATIC) && !defined(Q_OS_ANDROID)
 static char pathexec0[PLEN];
 static char pathexec[PLEN];
 #endif
@@ -148,7 +148,7 @@ static void* je_open_dll(const char* p)
   WCHAR wpath[PLEN];
   MultiByteToWideChar(CP_UTF8, 0, p, 1 + (int)strlen(p), wpath, PLEN);
   return (void*)LoadLibraryW(wpath);
-#elif defined(Q_OS_IOS) || defined(Q_OS_WASM)
+#elif defined(JQTSTATIC)
   (void)p;
   return 0;
 #else
@@ -161,7 +161,7 @@ static void je_close_dll(void* h)
   if (!h) return;
 #if defined(_WIN32)
   FreeLibrary((HMODULE)h);
-#elif !defined(Q_OS_IOS) && !defined(Q_OS_WASM)
+#elif !defined(JQTSTATIC)
   dlclose(h);
 #endif
 }
@@ -232,7 +232,7 @@ void* jehjdll()
 // load JE, Jinit, getprocaddresses, JSM
 JS jeload(void* callbacks)
 {
-#if defined(Q_OS_IOS) || defined(Q_OS_WASM)
+#if defined(JQTSTATIC)
   jt=JInit();
   if (!jt) return 0;
   JSM(jt,(void**)callbacks);
@@ -313,7 +313,7 @@ void jepath(char* arg, char* lib)
   Q_UNUSED(arg);
   custom_lib = false;
 
-#if defined(Q_OS_IOS) || defined(Q_OS_WASM) || defined(Q_OS_ANDROID)
+#if defined(JQTSTATIC) || defined(Q_OS_ANDROID)
   path[0]=0;
 #elif defined(_WIN32)
   WCHAR wpath[PLEN];
@@ -382,7 +382,7 @@ void jepath(char* arg, char* lib)
   strcat(pathdll,JDLLEXT);
 #endif
 
-#if !defined(_WIN32) && !defined(Q_OS_IOS) && !defined(Q_OS_WASM) && !defined(Q_OS_ANDROID)
+#if !defined(_WIN32) && !defined(JQTSTATIC) && !defined(Q_OS_ANDROID)
   if(stat(pathdll,&st)||strncmp(pathexec0,"/usr/bin/",9)||strncmp(pathexec0,"/usr/local/bin/",15)||strncmp(pathexec0,"/opt/homebrew/bin/",18)) {
     char pathpx[PLEN];
     if('/'==*pathexec) {
@@ -478,12 +478,12 @@ void jefail(char* msg)
 int jefirst(int type,char* arg)
 {
   int r;
-#if !defined(Q_OS_IOS) && !defined(Q_OS_WASM) && !defined(Q_OS_ANDROID)
+#if !defined(JQTSTATIC) && !defined(Q_OS_ANDROID)
   char* p,*q;
 #endif
   char* input=(char *)malloc(2000+strlen(arg));
 
-#if defined(Q_OS_IOS) || defined(Q_OS_WASM) || defined(Q_OS_ANDROID)
+#if defined(JQTSTATIC) || defined(Q_OS_ANDROID)
   bool overwrite=true;
   documentsPath=QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
 //  documentsPath=QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation).section('/',0,-2);  // up 1 folder level
@@ -510,7 +510,7 @@ int jefirst(int type,char* arg)
     QDir(installPath+"/bin").removeRecursively();
     QDir(installPath+"/system").removeRecursively();
     QDir(installPath+"/addons/ide/qt").removeRecursively();
-#if defined(Q_OS_WASM) || defined(Q_OS_IOS)
+#if defined(JQTSTATIC)
     copyDirectoryNested(":/j/jlibrary",q2s(installPath).c_str());
     QDir(installPath+"/j/test").removeRecursively();
     copyDirectoryNested(":/jtest",q2s(installPath).c_str());
@@ -602,7 +602,7 @@ int jefirst(int type,char* arg)
   strcat(input,"[UNAME_z_=:'Linux'");
 #endif
   strcat(input,"[BINPATH_z_=:'");
-#if defined(Q_OS_IOS) || defined(Q_OS_WASM) || defined(Q_OS_ANDROID)
+#if defined(JQTSTATIC) || defined(Q_OS_ANDROID)
   strcat(input,q2s(installPath+"/bin").c_str());
   strcat(input,"'");
   strcat(input,"[INSTALLROOT_z_=:'");
@@ -632,7 +632,7 @@ int jefirst(int type,char* arg)
   strcat(input,"'");
 
   strcat(input,"[LIBFILE_z_=:'");
-#if !defined(Q_OS_IOS) && !defined(Q_OS_WASM) && !defined(Q_OS_ANDROID)
+#if !defined(JQTSTATIC) && !defined(Q_OS_ANDROID)
   p=pathdll;
   q=input+strlen(input);
   while (*p) {

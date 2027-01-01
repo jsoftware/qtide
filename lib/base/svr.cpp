@@ -240,7 +240,7 @@ int Jcon::init(int argc, char* argv[], uintptr_t stackinit)
     jefail(m);
     fputs(m,stderr);
     qDebug() << QString(m);
-#if !defined(Q_OS_IOS) && !defined(Q_OS_WASM)
+#if !defined(JQTSTATIC)
     exit(1);
 #endif
   }

@@ -11,9 +11,13 @@ DEFINES += QTWEBSOCKET  # comment this line if QtWebsocket is unwanted
 
 wasm|emscripten {
   DEFINES -= QTWEBSOCKET
+  DEFINES += JQTSTATIC
   CONFIG += staticlib
 }
-ios: CONFIG += staticlib
+ios {
+  DEFINES += JQTSTATIC
+  CONFIG += staticlib
+}
 
 !lessThan(QT_MAJOR_VERSION, 5) {
  DEFINES += QT50
@@ -49,9 +53,9 @@ JQTRPATH = $$(JQTRPATH)
 !lessThan(QT_MAJOR_VERSION, 5): QT += widgets
 !lessThan(QT_MAJOR_VERSION, 5): QT += printsupport
 !lessThan(QT_MAJOR_VERSION, 4): QT += opengl
-!lessThan(QT_MAJOR_VERSION, 5): QT += multimediawidgets
+!lessThan(QT_MAJOR_VERSION, 5): qtHaveModule(multimediawidgets): QT += multimediawidgets
 !lessThan(QT_MAJOR_VERSION, 5): QT += svg
-!lessThan(QT_MAJOR_VERSION, 5): contains(DEFINES,QT57) QT += webenginewidgets
+!lessThan(QT_MAJOR_VERSION, 5): contains(DEFINES,QT57): qtHaveModule(webenginewidgets): QT += webenginewidgets
 !lessThan(QT_MAJOR_VERSION, 5): !contains(DEFINES,QT57): QT += webkit webkitwidgets
 !isEmpty(JQTWEBKIT) {
   message(use webkit instead of webengine)

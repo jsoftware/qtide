@@ -93,6 +93,11 @@ build_one_arch() {
       exit 1
     fi
     arch_qmake_args="CONFIG+=$arch_name QMAKE_TARGET_ARCH=$arch_name QMAKE_APPLE_DEVICE_ARCHS=$arch_name QMAKE_MAC_SDK=$sdk_name QMAKE_IOS_DEPLOYMENT_TARGET=$deploy_target IPHONEOS_DEPLOYMENT_TARGET=$deploy_target"
+    if [ "$sdk_name" = "iphoneos" ]; then
+      arch_qmake_args="$arch_qmake_args CONFIG+=iphoneos CONFIG-=iphonesimulator QMAKE_APPLE_SIMULATOR_ARCHS="
+    else
+      arch_qmake_args="$arch_qmake_args CONFIG+=iphonesimulator CONFIG-=iphoneos QMAKE_APPLE_SIMULATOR_ARCHS=$arch_name"
+    fi
   fi
 
   ./clean.l64
@@ -107,14 +112,13 @@ build_one_arch() {
     if [ "$arch_name" = "arm64" ]; then
       warn_override='QMAKE_CFLAGS_WARN_ON+=-Wno-error=implicit-function-declaration QMAKE_CXXFLAGS_WARN_ON+=-Wno-error=implicit-function-declaration'
     fi
-    for sub in lib main; do
-      (
-        cd "$sub"
-        rm -f .qmake.stash Makefile
-        "$qmake_bin" -spec macx-ios-clang $arch_qmake_args $warn_override
-        make
-      )
-    done
+    # iOS builds staticlib (libjqt.a) only; main/ requires linking J engine libj.a
+    (
+      cd lib
+      rm -f .qmake.stash Makefile
+      "$qmake_bin" -spec macx-ios-clang $arch_qmake_args $warn_override
+      make
+    )
   fi
 
   norm_arch="$arch_name"

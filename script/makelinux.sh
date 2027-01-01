@@ -215,27 +215,27 @@ run() {
  cd lib
  rm -f .qmake.stash Makefile
  if [ "$1" = "wasm" ]; then
-  "$QM" -spec wasm-emscripten "QMAKE_TARGET.arch=$arch" && emmake make
+  "$QM" -spec wasm-emscripten "QMAKE_TARGET.arch=$arch" && emmake make || exit 1
  elif [ "$1" = "android" ]; then
-  "$QM" -spec android-clang $ANDROID_QMAKE_ARGS && make
+  "$QM" -spec android-clang $ANDROID_QMAKE_ARGS && make || exit 1
  elif [ "$1" = "raspberry" ] && [ "$2" = "armv6l" ] && [ "${QMAKESPEC:-}" = "linux-g++" ]; then
-  "$QM" -spec linux-g++ QMAKE_CC="${QMAKE_CC:-gcc}" QMAKE_CXX="${QMAKE_CXX:-g++}" QMAKE_LINK="${QMAKE_LINK:-g++}" && make
+  "$QM" -spec linux-g++ QMAKE_CC="${QMAKE_CC:-gcc}" QMAKE_CXX="${QMAKE_CXX:-g++}" QMAKE_LINK="${QMAKE_LINK:-g++}" && make || exit 1
  else
-  "$QM" && make
+  "$QM" && make || exit 1
  fi
  cd -
- cd main
- rm -f .qmake.stash Makefile
- if [ "$1" = "wasm" ]; then
-  "$QM" -spec wasm-emscripten "QMAKE_TARGET.arch=$arch" && emmake make
- elif [ "$1" = "android" ]; then
-  "$QM" -spec android-clang $ANDROID_QMAKE_ARGS && make
- elif [ "$1" = "raspberry" ] && [ "$2" = "armv6l" ] && [ "${QMAKESPEC:-}" = "linux-g++" ]; then
-  "$QM" -spec linux-g++ QMAKE_CC="${QMAKE_CC:-gcc}" QMAKE_CXX="${QMAKE_CXX:-g++}" QMAKE_LINK="${QMAKE_LINK:-g++}" && make
- else
-  "$QM" && make
+ if [ "$1" != "android" ]; then
+  cd main
+  rm -f .qmake.stash Makefile
+  if [ "$1" = "wasm" ]; then
+   "$QM" -spec wasm-emscripten "QMAKE_TARGET.arch=$arch" && emmake make || exit 1
+  elif [ "$1" = "raspberry" ] && [ "$2" = "armv6l" ] && [ "${QMAKESPEC:-}" = "linux-g++" ]; then
+   "$QM" -spec linux-g++ QMAKE_CC="${QMAKE_CC:-gcc}" QMAKE_CXX="${QMAKE_CXX:-g++}" QMAKE_LINK="${QMAKE_LINK:-g++}" && make || exit 1
+  else
+   "$QM" && make || exit 1
+  fi
+  cd -
  fi
- cd -
  if [ "$1" = "wasm" ]; then
   mv "bin/wasm-$arch/release" "$P"
   maketar "$P"
@@ -293,7 +293,7 @@ fi
 
 # export NO_OPENGL=1
 unset JQTSLIM
-if [ "$2" != "armv6l" ] ; then
+if [ "$2" != "armv6l" ] && [ "$1" != "wasm" ] ; then
  run "$1" "$2"
 fi
 
