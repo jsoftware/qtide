@@ -250,6 +250,10 @@ wasm|emscripten|ios|macx-ios {
   }
   LIBS += -L$$TARGETROOT -ljqt
   PRE_TARGETDEPS += $$TARGETROOT/libjqt.a
+  wasm|emscripten {
+    LIBS += -lj
+    PRE_TARGETDEPS += $$TARGETROOT/libj.a
+  }
 }
 win32:LIBS += -lole32 -loleaut32 -luuid -ladvapi32
 win32:RC_FILE = jqt.rc

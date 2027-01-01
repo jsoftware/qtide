@@ -127,6 +127,7 @@ if [ "$1" = "linux" ] || [ "$1" = "raspberry" ]; then
     f libqt6websockets6
     f qt6-5compat-dev
     f qt6-base-dev
+    f qt6-base-private-dev
     f qt6-multimedia-dev
     f qt6-svg-dev
     f qt6-webengine-dev

@@ -225,6 +225,21 @@ run() {
  fi
  cd -
  if [ "$1" != "android" ]; then
+  if [ "$1" = "wasm" ]; then
+   if [ "$arch" = "wasm64" ]; then
+    JLIB_ZIP="wasm64.zip"
+    JLIB_ENTRY="j64/libj.a"
+   else
+    JLIB_ZIP="wasm32.zip"
+    JLIB_ENTRY="j32/libj.a"
+   fi
+   if [ ! -f "bin/wasm-$arch/release/libj.a" ]; then
+    TMP_JLIB="$(mktemp -d)"
+    curl -fsSL -L "https://github.com/jsoftware/jsource/releases/download/build/$JLIB_ZIP" -o "$TMP_JLIB/$JLIB_ZIP" || exit 1
+    unzip -jo "$TMP_JLIB/$JLIB_ZIP" "$JLIB_ENTRY" -d "bin/wasm-$arch/release" || exit 1
+    rm -rf "$TMP_JLIB"
+   fi
+  fi
   cd main
   rm -f .qmake.stash Makefile
   if [ "$1" = "wasm" ]; then

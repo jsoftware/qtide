@@ -77,6 +77,9 @@ jobs:
             echo "Detected Qt version: $DETECTED_QT"
           fi
 
+      - name: Install system dependencies
+        run: script/installxcb.sh linux x64
+
       - name: Compile JQtide
         run: script/makelinux.sh linux x64 ${{ env.QTVERSION }}
 

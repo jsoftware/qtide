@@ -93,6 +93,7 @@ if [ "$1" = "linux" ] || [ "$1" = "raspberry" ]; then
   f libasound2
   f libegl1
   f libegl1-mesa
+  f libgl1-mesa-dev
   f libgl1-mesa-dri
   f libopus0
   f libpulse0
