@@ -156,7 +156,7 @@ static void wdminwh();
 static void wdws();
 extern std::string ws(std::string p);
 #endif
-#if defined(QT60)
+#if defined(QT60) && !(defined(__EMSCRIPTEN__) || defined(Q_OS_WASM))
 static void wdxl();
 extern std::string xl(std::string p);
 #endif
@@ -332,7 +332,7 @@ void wd1()
     else if (c=="ws")
       wdws();
 #endif
-#if defined(QT60)
+#if defined(QT60) && !(defined(__EMSCRIPTEN__) || defined(Q_OS_WASM))
     else if (c=="xl")
       wdxl();
 #endif
@@ -1532,7 +1532,7 @@ void wdws()
 }
 #endif
 
-#if defined(QT60)
+#if defined(QT60) && !(defined(__EMSCRIPTEN__) || defined(Q_OS_WASM))
 // ---------------------------------------------------------------------
 void wdxl()
 {

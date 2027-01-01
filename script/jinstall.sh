@@ -4,10 +4,12 @@ set -eu
 
 V=j9.8
 
-OS=$(uname -s)
-ARCH=$(uname -m)
-if [ "$OS" != "Darwin" ] && [ "$OS" != "Linux" ] && [ "$OS" != "FreeBSD" ] && [ "$OS" != "OpenBSD" ]; then
- printf "This script only works for Linux macOS FreeBSD or OpenBSD, not for $OS\n"
+OS="${OS:=$(uname -s)}"
+ARCH="${ARCH:=$(uname -m)}"
+#echo "OS=$OS"
+#echo "ARCH=$ARCH"
+if [ "$OS" != "Darwin" ] && [ "$OS" != "Linux" ] && [ "$OS" != "Raspberry" ] && [ "$OS" != "FreeBSD" ] && [ "$OS" != "OpenBSD" ]; then
+ printf "This script only works for Linux Raspberry macOS FreeBSD or OpenBSD, not for $OS\n"
  exit 1
 fi
 
@@ -21,7 +23,7 @@ Options:
   -h --help       Show this help and exit
   -p --path       installation top level directory, default $HOME.
                   The installation is to a $V subdirectory of this.
-                  In Linux, a directory of /usr makes a standard system install.
+                  In Linux/Raspberry, a directory of /usr makes a standard system install.
                   Some paths may require root access.
   -q --qt         type of Jqt installed, one of [full]|slim|none
  --no-addons      do not install the full set of addons
@@ -111,7 +113,7 @@ if [ "$OS" = "Darwin" ]; then
  curl -OL $L/$W
  unzip $W
 else
- if [ "$OS" = "Linux" ]; then
+ if [ "$OS" = "Linux" ] || [ "$OS" = "Raspberry" ]; then
   if [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ] ; then
    W=${V}_raspi.tar.gz
   elif [ "$ARCH" = "armv6l" ]; then
@@ -135,13 +137,12 @@ else
   fi
   curl -OL $L/$W
  fi
- tar -xf $W
+ tar -xzf $W
 fi
 
 # ----------------------------------------------------------------------
-if [ "$OS" = "Linux" ] && [ "$D" = "/usr" ]; then
+if ( [ "$OS" = "Linux" ] || [ "$OS" != "Raspberry" ] ) && [ "$D" = "/usr" ]; then
  cd $V
- bin/jconsole -js "exit 0[echo JVERSION"
  bin/jconsole -js "install 'system $P $A'"
  if [ -f "/etc/alternatives/ijconsole" ]; then
   update-alternatives --remove-all ijconsole
@@ -151,6 +152,5 @@ else
  mkdir -p $D/$V
  cp -r $M/$V/* $D/$V
  cd $D/$V
- bin/jconsole -js "exit 0[echo JVERSION"
  bin/jconsole -js "install 'system $P $A $S'"
 fi

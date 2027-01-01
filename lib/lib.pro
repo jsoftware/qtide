@@ -1,4 +1,3 @@
-
 # version info
 include(../common.pri)
 message(QMAKESPEC $$QMAKESPEC)
@@ -10,6 +9,11 @@ DEFINES += QTWEBSOCKET  # comment this line if QtWebsocket is unwanted
 # DEFINES += ONEEVENTLOOP     # uncomment this line for single event loop
 # DEFINES += NMDIALOG         # uncomment this line for nonmodal dialogbox
 
+wasm|emscripten {
+  DEFINES -= QTWEBSOCKET
+  CONFIG += staticlib
+}
+ios: CONFIG += staticlib
 
 !lessThan(QT_MAJOR_VERSION, 5) {
  DEFINES += QT50
@@ -20,7 +24,7 @@ DEFINES += QTWEBSOCKET  # comment this line if QtWebsocket is unwanted
 
 !lessThan(QT_MAJOR_VERSION, 6) {
  DEFINES += QT60
- QT += core5compat
+ qtHaveModule(core5compat): QT += core5compat
  !lessThan(QT_MINOR_VERSION,2): DEFINES += QT62
  !lessThan(QT_MINOR_VERSION,5): DEFINES += QT65
  !lessThan(QT_MINOR_VERSION,8): DEFINES += QT68
@@ -38,8 +42,10 @@ JQTWEBKIT = $$(JQTWEBKIT)
 # export JQTRPATH=JQTRPATH to enable runpath on linux
 JQTRPATH = $$(JQTRPATH)
 
-contains(DEFINES,QTWEBSOCKET): contains(DEFINES,QT57) QT += websockets
-contains(DEFINES,QTWEBSOCKET): !contains(DEFINES,QT57) QT += network
+!wasm:!emscripten {
+  contains(DEFINES,QTWEBSOCKET): contains(DEFINES,QT57): QT += websockets
+  contains(DEFINES,QTWEBSOCKET): !contains(DEFINES,QT57): QT += network
+}
 !lessThan(QT_MAJOR_VERSION, 5): QT += widgets
 !lessThan(QT_MAJOR_VERSION, 5): QT += printsupport
 !lessThan(QT_MAJOR_VERSION, 4): QT += opengl
@@ -48,16 +54,14 @@ contains(DEFINES,QTWEBSOCKET): !contains(DEFINES,QT57) QT += network
 !lessThan(QT_MAJOR_VERSION, 5): contains(DEFINES,QT57) QT += webenginewidgets
 !lessThan(QT_MAJOR_VERSION, 5): !contains(DEFINES,QT57): QT += webkit webkitwidgets
 !isEmpty(JQTWEBKIT) {
-message(use webkit instead of webengine)
-QT -= webenginewidgets
-QT += webkit webkitwidgets
+  message(use webkit instead of webengine)
+  QT -= webenginewidgets
+  QT += webkit webkitwidgets
 }
 lessThan(QT_MAJOR_VERSION, 5): QT += webkit
-greaterThan(QT_MAJOR_VERSION, 5): QT += core5compat
-
 !lessThan(QT_MAJOR_VERSION, 6): QT += openglwidgets
 
-android  {
+android {
   !contains(DEFINES,QT62): error(requires Qt6.2)
   CONFIG += mobility
   MOBILITY +=
@@ -73,18 +77,6 @@ contains(DEFINES,QT56) {
 TEMPLATE = lib
 TARGET = jqt
 
-# to exclude webkit, uncomment the following line
-# QT -= webkit webkitwidgets
-
-# to exclude QtWebEngine, uncomment the following line
-# QT -= webenginewidgets
-
-# to exclude svgview, uncomment the following line
-# QT -= svg
-
-# to print debug messages for calling JDo,  uncomment the following line
-# DEFINES += DEBUG_JDO
-
 # export NO_WEBENGINE before qmake
 NO_WEBENGINE = $$(NO_WEBENGINE)
 !isEmpty(NO_WEBENGINE) {
@@ -94,55 +86,140 @@ NO_WEBENGINE = $$(NO_WEBENGINE)
   QT -= webenginewidgets webengine
 }
 
-# export JQTFAT before qmake
-JQTFAT = $$(JQTFAT)
-!isEmpty(JQTFAT) {
-  message(building fat jqt)
-  QT += qml quick quickwidgets
-}
-
 # export JQTSLIM before qmake
 JQTSLIM = $$(JQTSLIM)
+# export JQTFAT before qmake
+JQTFAT = $$(JQTFAT)
 !isEmpty(JQTSLIM) {
   !isEmpty(JQTFAT): error(both FAT and SLIM defined)
   message(building slim jqt)
-  QT -=  multimedia multimediawidgets quick qml quickwidgets webengine webenginewidgets webkit webkitwidgets
+  QT -= multimedia multimediawidgets quick qml quickwidgets webengine webenginewidgets webkit webkitwidgets
 }
 
+message(original arch $$QMAKE_TARGET.arch (host $$QMAKE_HOST.arch))
+wasm|emscripten {
+  contains(QMAKE_TARGET.arch, wasm64) {
+    QMAKE_TARGET.arch = wasm64
+  } else {
+    QMAKE_TARGET.arch = wasm32
+  }
+} else:ios {
+  # Prefer explicit target arch over host arch (important for iOS device vs simulator)
+  !isEmpty(QMAKE_APPLE_DEVICE_ARCHS) {
+    contains(QMAKE_APPLE_DEVICE_ARCHS, x86_64):!contains(QMAKE_APPLE_DEVICE_ARCHS, arm64) {
+      QMAKE_TARGET.arch = x86_64
+    } else: contains(QMAKE_APPLE_DEVICE_ARCHS, arm64):!contains(QMAKE_APPLE_DEVICE_ARCHS, x86_64) {
+      QMAKE_TARGET.arch = arm64
+    }
+  } else: !isEmpty(QMAKE_TARGET_ARCH) {
+    QMAKE_TARGET.arch = $$QMAKE_TARGET_ARCH
+  } else: contains(CONFIG, x86_64):!contains(CONFIG, arm64) {
+    QMAKE_TARGET.arch = x86_64
+  } else: contains(CONFIG, arm64):!contains(CONFIG, x86_64) {
+    QMAKE_TARGET.arch = arm64
+  } else: contains(QMAKE_MAC_SDK, iphonesimulator) {
+    QMAKE_TARGET.arch = $$QMAKE_HOST.arch
+  } else {
+    QMAKE_TARGET.arch = arm64
+  }
+} else:macx {
+  # Prefer explicit single target arch over host arch
+  contains(QMAKE_APPLE_DEVICE_ARCHS, x86_64):!contains(QMAKE_APPLE_DEVICE_ARCHS, arm64) {
+    QMAKE_TARGET.arch = x86_64
+  } else: contains(QMAKE_APPLE_DEVICE_ARCHS, arm64):!contains(QMAKE_APPLE_DEVICE_ARCHS, x86_64) {
+    QMAKE_TARGET.arch = arm64
+  } else: !isEmpty(QMAKE_TARGET_ARCH) {
+    QMAKE_TARGET.arch = $$QMAKE_TARGET_ARCH
+  } else: contains(CONFIG, x86_64):!contains(CONFIG, arm64) {
+    QMAKE_TARGET.arch = x86_64
+  } else: contains(CONFIG, arm64):!contains(CONFIG, x86_64) {
+    QMAKE_TARGET.arch = arm64
+  } else: isEmpty(QMAKE_TARGET.arch) {
+    QMAKE_TARGET.arch = $$QMAKE_HOST.arch
+  }
+} else:isEmpty(QMAKE_TARGET.arch) {
+  QMAKE_TARGET.arch = $$QMAKE_HOST.arch
+}
 
-message(original arch $$QMAKE_HOST.arch)
-QMAKE_TARGET.arch = $$QMAKE_HOST.arch
 linux-g++-32: QMAKE_TARGET.arch = x86
 linux-g++-64: QMAKE_TARGET.arch = x86_64
 win32-clang*: QMAKE_TARGET.arch = x86_64
 win32-arm64*: QMAKE_TARGET.arch = arm64
 linux-raspi: QMAKE_TARGET.arch = armv6l
 linux-arm: !linux-arm64: QMAKE_TARGET.arch = armv6l
+linux-arm-gnueabi-g++: QMAKE_TARGET.arch = armv6l
 linux-arm64: QMAKE_TARGET.arch = aarch64
 linux-aarch64: QMAKE_TARGET.arch = aarch64
-wasm: QMAKE_TARGET.arch = wasm32
-android: QMAKE_TARGET.arch = $$(ABI)
+wasm|emscripten: !contains(QMAKE_TARGET.arch, wasm64): QMAKE_TARGET.arch = wasm32
+
+# Handle 32-bit armhf chroots running on aarch64 hosts (e.g., Raspberry Pi OS Trixie chroot)
+JQT_ARCH = $$(JQT_ARCH)
+!isEmpty(JQT_ARCH): QMAKE_TARGET.arch = $$JQT_ARCH
+!android {
+  contains(QMAKESPEC, "arm-linux-gnueabihf")|contains(QMAKE_CXX, "arm-linux-gnueabihf")|contains(QMAKE_CC, "arm-linux-gnueabihf"): QMAKE_TARGET.arch = armv6l
+  equals(QMAKE_TARGET.arch, "armhf")|contains(QMAKE_TARGET.arch, "armv6")|contains(QMAKE_TARGET.arch, "armv7"): QMAKE_TARGET.arch = armv6l
+}
+
 android: QT -= printsupport
 ios: QT -= printsupport
-wasm: QT -= printsupport
+wasm|emscripten: QT -= printsupport
 
-equals(QMAKE_TARGET.arch , i686): QMAKE_TARGET.arch = x86
-equals(QMAKE_TARGET.arch , amd64): QMAKE_TARGET.arch = x86_64
-equals(QMAKE_TARGET.arch , arm64): QMAKE_TARGET.arch = aarch64
+android {
+  android_abi = $$(ABI)
+  isEmpty(android_abi): android_abi = $$ANDROID_ABIS
+  isEmpty(android_abi): android_abi = $$ANDROID_TARGET_ARCH
+  isEmpty(android_abi): android_abi = $$QT_ARCH
+  !isEmpty(android_abi): QMAKE_TARGET.arch = $$android_abi
+
+  contains(QMAKE_TARGET.arch, .*armeabi.*)|contains(QMAKE_TARGET.arch, .*armv7.*) {
+    QMAKE_TARGET.arch = armv7l
+  } else: contains(QMAKE_TARGET.arch, .*arm64.*)|contains(QMAKE_TARGET.arch, .*aarch64.*) {
+    QMAKE_TARGET.arch = aarch64
+  } else: contains(QMAKE_TARGET.arch, .*x86_64.*)|contains(QMAKE_TARGET.arch, .*amd64.*) {
+    QMAKE_TARGET.arch = x86_64
+  } else: contains(QMAKE_TARGET.arch, .*x86.*)|contains(QMAKE_TARGET.arch, .*i686.*) {
+    QMAKE_TARGET.arch = x86
+  } else {
+    qt_libs = $$[QT_INSTALL_LIBS]
+    contains(qt_libs, .*arm64_v8a.*) {
+      QMAKE_TARGET.arch = aarch64
+    } else: contains(qt_libs, .*armv7.*) {
+      QMAKE_TARGET.arch = armv7l
+    } else {
+      QMAKE_TARGET.arch = aarch64
+    }
+  }
+}
+
+# Normalization rules
+equals(QMAKE_TARGET.arch, i386)|equals(QMAKE_TARGET.arch, i686): QMAKE_TARGET.arch = x86
+equals(QMAKE_TARGET.arch, amd64): QMAKE_TARGET.arch = x86_64
+equals(QMAKE_TARGET.arch, arm64)|equals(QMAKE_TARGET.arch, arm64-v8a): QMAKE_TARGET.arch = aarch64
+android {
+  equals(QMAKE_TARGET.arch, armeabi-v7a)|equals(QMAKE_TARGET.arch, armv7a)|equals(QMAKE_TARGET.arch, armv7): QMAKE_TARGET.arch = armv7l
+} else {
+  equals(QMAKE_TARGET.arch, armhf)|equals(QMAKE_TARGET.arch, armv6)|equals(QMAKE_TARGET.arch, armv7)|equals(QMAKE_TARGET.arch, armv7a)|equals(QMAKE_TARGET.arch, armv7l): QMAKE_TARGET.arch = armv6l
+}
 message(adjusted arch $$QMAKE_TARGET.arch)
 
-ABI=$$(ABI)
-android {
-!isEmpty(ABI): QMAKE_TARGET.arch = $$ABI
-}
-
-equals(QMAKE_TARGET.arch , armv6l):linux: {
+equals(QMAKE_TARGET.arch , armv6l):linux:!android: {
   message(building raspberry pi jqt)
   DEFINES += RASPI
-  QMAKE_CXXFLAGS += -marm -march=armv6 -mfloat-abi=hard -mfpu=vfp
+  QMAKE_CXXFLAGS += -marm -march=armv6 -mfpu=vfp -mfloat-abi=hard
 }
 
-equals(QMAKE_TARGET.arch , aarch64):linux: {
+equals(QMAKE_TARGET.arch , armv7l):linux:!android: {
+  message(building raspberry pi jqt)
+  DEFINES += RASPI
+  QMAKE_CXXFLAGS += -marm -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=hard
+}
+
+android:equals(QMAKE_TARGET.arch , armeabi-v7a)|android:equals(QMAKE_TARGET.arch , armv7a)|android:equals(QMAKE_TARGET.arch , armv7l) {
+  message(building android armv7 jqt)
+  QMAKE_CXXFLAGS += -marm -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=softfp
+}
+
+equals(QMAKE_TARGET.arch , aarch64):linux:!android: {
   message(building raspberry pi-3 jqt)
   DEFINES += RASPI
   QMAKE_CXXFLAGS += -march=armv8-a+crc
@@ -151,15 +228,13 @@ equals(QMAKE_TARGET.arch , aarch64):linux: {
 win32: arch = win-$$QMAKE_TARGET.arch
 android: arch = android-$$QMAKE_TARGET.arch
 macx: arch = mac-$$QMAKE_TARGET.arch
-linux: arch = linux-$$QMAKE_TARGET.arch
+!android:linux: arch = linux-$$QMAKE_TARGET.arch
 freebsd: arch = freebsd-$$QMAKE_TARGET.arch
 openbsd: arch = openbsd-$$QMAKE_TARGET.arch
 ios: arch = ios-$$QMAKE_TARGET.arch
-android: arch = android-$$QMAKE_TARGET.arch
-wasm: arch = wasm-$$QMAKE_TARGET.arch
+wasm|emscripten: arch = wasm-$$QMAKE_TARGET.arch
 
-CONFIG+= release
-# CONFIG+= debug
+CONFIG += release
 CONFIG(debug, debug|release) {
   rel = debug
 } else {
@@ -176,11 +251,22 @@ MOC_DIR = $$BUILDROOT/moc
 RCC_DIR = $$BUILDROOT/rcc
 UI_DIR = $$BUILDROOT/ui
 
-macx:CONFIG += c++11
+macx {
+  CONFIG += c++11
+  !contains(CONFIG, x86_64):!contains(CONFIG, arm64):isEmpty(QMAKE_APPLE_DEVICE_ARCHS) {
+    CONFIG += x86_64 arm64
+  }
+}
 win32:CONFIG += dll console
 win32-msvc*:DEFINES += _CRT_SECURE_NO_WARNINGS
 win32-arm64*:DEFINES += _CRT_SECURE_NO_WARNINGS
 win32-clang-msvc:DEFINES += _CRT_SECURE_NO_WARNINGS
+win32-msvc*:QMAKE_CXXFLAGS_RELEASE += /MP
+win32-msvc*:QMAKE_CFLAGS_RELEASE += /MP
+win32-msvc*:QMAKE_LFLAGS_RELEASE += /INCREMENTAL:NO
+win32-arm64*:QMAKE_CXXFLAGS_RELEASE += /MP
+win32-arm64*:QMAKE_CFLAGS_RELEASE += /MP
+win32-arm64*:QMAKE_LFLAGS_RELEASE += /INCREMENTAL:NO
 DEPENDPATH += .
 INCLUDEPATH += .
 
@@ -210,10 +296,10 @@ contains(DEFINES,QT54) {
 }
 
 isEmpty(JQTWEBKIT) {
-contains(DEFINES,QT57) {
-  DEFINES += QT_NO_WEBKIT
-  DEFINES -= QT_WEBKIT
-}
+  contains(DEFINES,QT57) {
+    DEFINES += QT_NO_WEBKIT
+    DEFINES -= QT_WEBKIT
+  }
 }
 !contains(QT,opengl) {
   DEFINES += QT_NO_OPENGL
@@ -221,11 +307,10 @@ contains(DEFINES,QT57) {
   QT -= openglwidgets
 } else {
   android: DEFINES += QT_OPENGL_ES_2
-  DEFINES -= QT_NO_OPENGL
+  DEFINES -= QT_OPENGL
   DEFINES += QT_OPENGL
 }
 
-# export NO_OPENGL before qmake
 NO_OPENGL = $$(NO_OPENGL)
 !isEmpty(NO_OPENGL) {
   message(disable opengl feature)
@@ -234,24 +319,22 @@ NO_OPENGL = $$(NO_OPENGL)
   QT -= openglwidgets opengl
 }
 
-# QT50 or later
-  !contains(QT,quick) {
-    DEFINES += QT_NO_QUICKVIEW2
-    DEFINES -= QT_QUICKVIEW2
-    QT -= quickwidgets
-  } else {
-    DEFINES -= QT_NO_QUICKVIEW2
-    DEFINES += QT_QUICKVIEW2
-  }
+!contains(QT,quick) {
+  DEFINES += QT_NO_QUICKVIEW2
+  DEFINES -= QT_QUICKVIEW2
+  QT -= quickwidgets
+} else {
+  DEFINES -= QT_NO_QUICKVIEW2
+  DEFINES += QT_QUICKVIEW2
+}
 
-  !contains(QT,declarative) {
-    DEFINES += QT_NO_QUICKVIEW1
-    DEFINES -= QT_QUICKVIEW1
-  } else {
-    DEFINES -= QT_NO_QUICKVIEW1
-    DEFINES += QT_QUICKVIEW1
-  }
-
+!contains(QT,declarative) {
+  DEFINES += QT_NO_QUICKVIEW1
+  DEFINES -= QT_QUICKVIEW1
+} else {
+  DEFINES -= QT_NO_QUICKVIEW1
+  DEFINES += QT_QUICKVIEW1
+}
 
 !contains(QT,quickwidgets) {
   DEFINES += QT_NO_QUICKWIDGET
@@ -264,7 +347,7 @@ NO_OPENGL = $$(NO_OPENGL)
 !contains(QT,multimediawidgets) {
   DEFINES += QT_NO_MULTIMEDIA
   DEFINES -= QT_MULTIMEDIA
-  QT -=  multimedia
+  QT -= multimedia
 } else {
   DEFINES -= QT_NO_MULTIMEDIA
   DEFINES += QT_MULTIMEDIA
@@ -286,11 +369,10 @@ NO_OPENGL = $$(NO_OPENGL)
 } else {
   DEFINES -= QT_NO_PRINTER
   DEFINES += QT_PRINTER
-  DEFINES -= QT_NO_PRINTDIALOG
+  DEFINES -= QT_PRINTDIALOG
   DEFINES += QT_PRINTDIALOG
 }
 
-# Input
 HEADERS += \
  base/base.h base/bedit.h base/comp.h base/dialog.h base/dirm.h base/dlog.h \
  base/fif.h base/fiw.h base/jsvr.h base/menu.h \
@@ -316,58 +398,56 @@ HEADERS += \
  wd/qwidget.h wd/scrollarea.h wd/scrollbar.h wd/gl2class.h wd/drawobj.h \
  wd/multimedia.h wd/svgview.h wd/svgview2.h
 
-contains(DEFINES,QT60) {
-# excel
-QT += gui-private
-INCLUDEPATH +=  excel/header
-HEADERS += \
- excel/header/xlsxabstractooxmlfile_p.h \
- excel/header/xlsxabstractooxmlfile.h \
- excel/header/xlsxabstractsheet_p.h \
- excel/header/xlsxabstractsheet.h \
- excel/header/xlsxcell_p.h \
- excel/header/xlsxcell.h \
- excel/header/xlsxcellformula_p.h \
- excel/header/xlsxcellformula.h \
- excel/header/xlsxcelllocation.h \
- excel/header/xlsxcellrange.h \
- excel/header/xlsxcellreference.h \
- excel/header/xlsxchart_p.h \
- excel/header/xlsxchart.h \
- excel/header/xlsxchartsheet_p.h \
- excel/header/xlsxchartsheet.h \
- excel/header/xlsxcolor_p.h \
- excel/header/xlsxconditionalformatting_p.h \
- excel/header/xlsxconditionalformatting.h \
- excel/header/xlsxcontenttypes_p.h \
- excel/header/xlsxdatavalidation_p.h \
- excel/header/xlsxdatavalidation.h \
- excel/header/xlsxdatetype.h \
- excel/header/xlsxdocpropsapp_p.h \
- excel/header/xlsxdocpropscore_p.h \
- excel/header/xlsxdocument_p.h \
- excel/header/xlsxdocument.h \
- excel/header/xlsxdrawing_p.h \
- excel/header/xlsxdrawinganchor_p.h \
- excel/header/xlsxformat_p.h \
- excel/header/xlsxformat.h \
- excel/header/xlsxglobal.h \
- excel/header/xlsxmediafile_p.h \
- excel/header/xlsxnumformatparser_p.h \
- excel/header/xlsxrelationships_p.h \
- excel/header/xlsxrichstring_p.h \
- excel/header/xlsxrichstring.h \
- excel/header/xlsxsharedstrings_p.h \
- excel/header/xlsxsimpleooxmlfile_p.h \
- excel/header/xlsxstyles_p.h \
- excel/header/xlsxtheme_p.h \
- excel/header/xlsxutility_p.h \
- excel/header/xlsxworkbook_p.h \
- excel/header/xlsxworkbook.h \
- excel/header/xlsxworksheet_p.h \
- excel/header/xlsxworksheet.h \
- excel/header/xlsxzipreader_p.h \
- excel/header/xlsxzipwriter_p.h
+contains(DEFINES,QT60):!wasm:!emscripten {
+  qtHaveModule(gui-private): QT += gui-private
+  INCLUDEPATH += excel/header
+  HEADERS += \
+   excel/header/xlsxabstractooxmlfile_p.h \
+   excel/header/xlsxabstractooxmlfile.h \
+   excel/header/xlsxabstractsheet_p.h \
+   excel/header/xlsxabstractsheet.h \
+   excel/header/xlsxcell_p.h \
+   excel/header/xlsxcell.h \
+   excel/header/xlsxcellformula_p.h \
+   excel/header/xlsxcellformula.h \
+   excel/header/xlsxcelllocation.h \
+   excel/header/xlsxcellrange.h \
+   excel/header/xlsxcellreference.h \
+   excel/header/xlsxchart_p.h \
+   excel/header/xlsxchart.h \
+   excel/header/xlsxchartsheet_p.h \
+   excel/header/xlsxchartsheet.h \
+   excel/header/xlsxcolor_p.h \
+   excel/header/xlsxconditionalformatting_p.h \
+   excel/header/xlsxconditionalformatting.h \
+   excel/header/xlsxcontenttypes_p.h \
+   excel/header/xlsxdatavalidation_p.h \
+   excel/header/xlsxdatavalidation.h \
+   excel/header/xlsxdatetype.h \
+   excel/header/xlsxdocpropsapp_p.h \
+   excel/header/xlsxdocpropscore_p.h \
+   excel/header/xlsxdocument_p.h \
+   excel/header/xlsxdocument.h \
+   excel/header/xlsxdrawing_p.h \
+   excel/header/xlsxdrawinganchor_p.h \
+   excel/header/xlsxformat_p.h \
+   excel/header/xlsxformat.h \
+   excel/header/xlsxglobal.h \
+   excel/header/xlsxmediafile_p.h \
+   excel/header/xlsxnumformatparser_p.h \
+   excel/header/xlsxrelationships_p.h \
+   excel/header/xlsxrichstring_p.h \
+   excel/header/xlsxsharedstrings_p.h \
+   excel/header/xlsxsimpleooxmlfile_p.h \
+   excel/header/xlsxstyles_p.h \
+   excel/header/xlsxtheme_p.h \
+   excel/header/xlsxutility_p.h \
+   excel/header/xlsxworkbook_p.h \
+   excel/header/xlsxworkbook.h \
+   excel/header/xlsxworksheet_p.h \
+   excel/header/xlsxworksheet.h \
+   excel/header/xlsxzipreader_p.h \
+   excel/header/xlsxzipwriter.h
 }
 
 android: HEADERS += base/androidextras.h ../lib/base/qtjni.h
@@ -388,7 +468,6 @@ contains(DEFINES,QT_NO_MULTIMEDIA): HEADERS -= wd/multimedia.h
 contains(DEFINES,QT_NO_PRINTER): HEADERS -= wd/glz.h wd/prtobj.h
 contains(DEFINES,QTWEBSOCKET): !contains(QT,websockets): HEADERS += QtWebsocket/compat.h QtWebsocket/QWsServer.h QtWebsocket/QWsSocket.h QtWebsocket/QWsHandshake.h QtWebsocket/QWsFrame.h QtWebsocket/QTlsServer.h QtWebsocket/functions.h QtWebsocket/WsEnums.h
 contains(DEFINES,QTWEBSOCKET): HEADERS += base/wssvr.h base/wscln.h
-android:HEADERS += base/androidextras.h base/qtjni.h
 contains(DEFINES,QT_NO_SVGVIEW): HEADERS -= wd/svgview.h wd/svgview2.h
 
 SOURCES += \
@@ -422,45 +501,44 @@ SOURCES += \
  wd/qwidget.cpp wd/scrollarea.cpp wd/scrollbar.cpp wd/drawobj.cpp \
  wd/multimedia.cpp wd/svgview.cpp wd/svgview2.cpp
 
-contains(DEFINES,QT60) {
-# excel
-SOURCES += wd/xl.cpp \
- excel/source/xlsxabstractooxmlfile.cpp \
- excel/source/xlsxabstractsheet.cpp \
- excel/source/xlsxcell.cpp \
- excel/source/xlsxcellformula.cpp \
- excel/source/xlsxcelllocation.cpp \
- excel/source/xlsxcellrange.cpp \
- excel/source/xlsxcellreference.cpp \
- excel/source/xlsxchart.cpp \
- excel/source/xlsxchartsheet.cpp \
- excel/source/xlsxcolor.cpp \
- excel/source/xlsxconditionalformatting.cpp \
- excel/source/xlsxcontenttypes.cpp \
- excel/source/xlsxdatavalidation.cpp \
- excel/source/xlsxdatetype.cpp \
- excel/source/xlsxdocpropsapp.cpp \
- excel/source/xlsxdocpropscore.cpp \
- excel/source/xlsxdocument.cpp \
- excel/source/xlsxdrawing.cpp \
- excel/source/xlsxdrawinganchor.cpp \
- excel/source/xlsxformat.cpp \
- excel/source/xlsxmediafile.cpp \
- excel/source/xlsxnumformatparser.cpp \
- excel/source/xlsxrelationships.cpp \
- excel/source/xlsxrichstring.cpp \
- excel/source/xlsxsharedstrings.cpp \
- excel/source/xlsxsimpleooxmlfile.cpp \
- excel/source/xlsxstyles.cpp \
- excel/source/xlsxtheme.cpp \
- excel/source/xlsxutility.cpp \
- excel/source/xlsxworkbook.cpp \
- excel/source/xlsxworksheet.cpp \
- excel/source/xlsxzipreader.cpp \
- excel/source/xlsxzipwriter.cpp
+contains(DEFINES,QT60):!wasm:!emscripten {
+  SOURCES += wd/xl.cpp \
+   excel/source/xlsxabstractooxmlfile.cpp \
+   excel/source/xlsxabstractsheet.cpp \
+   excel/source/xlsxcell.cpp \
+   excel/source/xlsxcellformula.cpp \
+   excel/source/xlsxcelllocation.cpp \
+   excel/source/xlsxcellrange.cpp \
+   excel/source/xlsxcellreference.cpp \
+   excel/source/xlsxchart.cpp \
+   excel/source/xlsxchartsheet.cpp \
+   excel/source/xlsxcolor.cpp \
+   excel/source/xlsxconditionalformatting.cpp \
+   excel/source/xlsxcontenttypes.cpp \
+   excel/source/xlsxdatavalidation.cpp \
+   excel/source/xlsxdatetype.cpp \
+   excel/source/xlsxdocpropsapp.cpp \
+   excel/source/xlsxdocpropscore.cpp \
+   excel/source/xlsxdocument.cpp \
+   excel/source/xlsxdrawing.cpp \
+   excel/source/xlsxdrawinganchor.cpp \
+   excel/source/xlsxformat.cpp \
+   excel/source/xlsxmediafile.cpp \
+   excel/source/xlsxnumformatparser.cpp \
+   excel/source/xlsxrelationships.cpp \
+   excel/source/xlsxrichstring.cpp \
+   excel/source/xlsxsharedstrings.cpp \
+   excel/source/xlsxsimpleooxmlfile.cpp \
+   excel/source/xlsxstyles.cpp \
+   excel/source/xlsxtheme.cpp \
+   excel/source/xlsxutility.cpp \
+   excel/source/xlsxworkbook.cpp \
+   excel/source/xlsxworksheet.cpp \
+   excel/source/xlsxzipreader.cpp \
+   excel/source/xlsxzipwriter.cpp
 }
 
-android: SOURCES += base/androidextras.cpp
+android: SOURCES += base/androidextras.cpp base/qtjni.cpp ../main/main.cpp ../main/jepath.cpp
 
 contains(DEFINES,QT_NO_OPENGL): SOURCES -= wd/ogl2.cpp wd/opengl.cpp wd/opengl2.cpp
 contains(DEFINES,QT_NO_WEBKIT): SOURCES -= wd/webview.cpp
@@ -478,13 +556,11 @@ contains(DEFINES,QT_NO_MULTIMEDIA): SOURCES -= wd/multimedia.cpp
 contains(DEFINES,QT_NO_PRINTER): SOURCES -= wd/glz.cpp wd/prtobj.cpp
 contains(DEFINES,QTWEBSOCKET): !contains(QT,websockets): SOURCES += QtWebsocket/QWsServer.cpp QtWebsocket/QWsSocket.cpp QtWebsocket/QWsHandshake.cpp QtWebsocket/QWsFrame.cpp QtWebsocket/QTlsServer.cpp QtWebsocket/functions.cpp
 contains(DEFINES,QTWEBSOCKET): SOURCES += base/wssvr.cpp base/wscln.cpp wd/ws.cpp
-android:SOURCES += base/androidextras.cpp base/qtjni.cpp ../main/main.cpp ../main/jepath.cpp
 contains(DEFINES,QT_NO_SVGVIEW): SOURCES -= wd/svgview.cpp wd/svgview2.cpp
 
 RESOURCES += lib.qrc
 
-win32:VERSION =
-unix:!openbsd:LIBS += -ldl
+unix:!openbsd:!wasm:!emscripten:LIBS += -ldl
 android:LIBS += -ldl
 
 win32-g++:QMAKE_LFLAGS += -static-libgcc
@@ -493,16 +569,15 @@ win32-msvc*:QMAKE_CXXFLAGS += -WX -wd4996 -wd4267 -wd4189 -wd4101 -wd4834
 win32-arm64*:QMAKE_CXXFLAGS += -WX -wd4996 -wd4267 -wd4189 -wd4101 -wd4834
 win32-clang-msvc:QMAKE_CXXFLAGS += -WX
 !win32-*:QMAKE_CXXFLAGS_WARN_ON += -Wno-unused-result
-macx:QMAKE_APPLE_DEVICE_ARCHS = x86_64 arm64
+macx:isEmpty(QMAKE_APPLE_DEVICE_ARCHS):!contains(CONFIG, x86_64):!contains(CONFIG, arm64):QMAKE_APPLE_DEVICE_ARCHS = x86_64 arm64
+macx:QMAKE_CXXFLAGS += -Wno-implicit-function-declaration
 macx:QMAKE_CXXFLAGS_WARN_ON += -Wno-unused-private-field
 macx:QMAKE_RPATHDIR += @executable_path/../Qt/Frameworks
 linux:!isEmpty(JQTRPATH) {
-QMAKE_RPATHDIR += $ORIGIN/../Qt/lib
+  QMAKE_RPATHDIR += $ORIGIN/../Qt/lib
 }
 !isEmpty(QMAKE_RPATHDIR): message(RPATHDIR = $$QMAKE_RPATHDIR)
-# unix:QMAKE_CXXFLAGS += -fno-sized-deallocation
-# linux:QMAKE_CXXFLAGS += -fno-sized-deallocation
 
-# shared library
 win32-g++:LIBS += -shared
 win32-clang-g++:LIBS += -shared
+

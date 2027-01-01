@@ -59,6 +59,7 @@ static char pathexec[PLEN];
 
 // using namespace std;
 
+#if !defined(Q_OS_ANDROID)
 int _stdcall JDo(JS jt,C*);                   /* run sentence */
 void _stdcall JInterrupt(JS jt);              /* interrupt */
 C* _stdcall JGetLocale(JS jt);                /* get locale */
@@ -67,6 +68,7 @@ int _stdcall JFree(JS jt);                    /* free instance */
 A _stdcall JGetA(JS jt,I n,C* name);          /* get 3!:1 from name */
 I _stdcall JSetA(JS jt,I n,C* name,I x,C* d); /* name=:3!:2 data */
 void _stdcall JSM(JS jt, void*callbacks[]);  /* set callbacks */
+#endif
 
 A jega(I t, I n, I r, I*s);
 char* jegetlocale();
@@ -230,7 +232,7 @@ void* jehjdll()
 // load JE, Jinit, getprocaddresses, JSM
 JS jeload(void* callbacks)
 {
-#if defined(Q_OS_IOS) || defined(Q_OS_WASM) || defined(Q_OS_ANDROID)
+#if defined(Q_OS_IOS) || defined(Q_OS_WASM)
   jt=JInit();
   if (!jt) return 0;
   JSM(jt,(void**)callbacks);
@@ -855,3 +857,4 @@ void dumpAREP(AREP a)
   qDebug() << "r " << (0xff&a->r);
   qDebug() << "s " << a->s[0];
 }
+

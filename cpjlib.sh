@@ -24,7 +24,7 @@ rm -rf /tmp/jx
 mkdir -p /tmp/jx
 cd /tmp/jx
 wget https://www.jsoftware.com/download/$jver/install/${jf}
-unzip $jf
+tar -xzf $jf
 tee -a dn.ijs <<EOF
 load 'pacman'
 

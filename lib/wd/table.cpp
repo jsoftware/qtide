@@ -1532,7 +1532,7 @@ void Table::on_stateChanged (int n)
 // See docs/wd-table-extensions.md.
 // ---------------------------------------------------------------------
 // strict integer parse for the r9 commands: optional leading '_' (J negative) or '-', digits only; false otherwise
-static bool jint(const QString &s, int &r)
+static bool isjint(const QString &s, int &r)
 {
   QString t=s;
   if (t.startsWith('_')) t[0]='-';
@@ -1611,7 +1611,7 @@ void Table::setcolminwidth(std::string v)
   QTableView *w=(QTableView*) widget;
   QStringList opt=qsplit(v);
   int mw=0;
-  bool ok= (opt.size()==1) && jint(opt.at(0),mw);
+  bool ok= (opt.size()==1) && isjint(opt.at(0),mw);
   if (!ok || mw<0) {
     error("set colminwidth must specify one non-negative width: " + v);
     return;
@@ -1671,7 +1671,7 @@ void Table::setsortindicator(std::string v)
   }
   QHeaderView *h=w->horizontalHeader();
   int c=0;
-  bool okc=jint(opt.at(0),c);
+  bool okc=isjint(opt.at(0),c);
   if (opt.at(0)=="none" || (okc && c<0)) {
     sortcol=-1;
     h->setSortIndicatorShown(false);
@@ -1715,7 +1715,7 @@ std::string Table::getcelltip(std::string v)
 {
   QStringList opt=qsplit(v);
   int r=0, c=0;
-  if (opt.size()!=2 || !jint(opt.at(0),r) || !jint(opt.at(1),c)) {
+  if (opt.size()!=2 || !isjint(opt.at(0),r) || !isjint(opt.at(1),c)) {
     error("get celltip must specify row and column: " + v);
     return "";
   }

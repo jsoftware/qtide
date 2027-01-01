@@ -30,7 +30,7 @@ static pthread_t thr;
 static const char *logtag = "libj";
 #endif
 
-#ifdef JQTAMALGAM
+#ifdef JQTSTATIC
 extern "C" int state_run(int,char **,const char *,bool,int,void **,void **,uintptr_t);
 #else
 typedef int (*Run)(int,char **,const char *,bool,int,void **,void **,uintptr_t);
@@ -41,7 +41,7 @@ extern "C" char * jepath1(char* arg);
 extern int initexeserver();
 extern int reg(int set, char* keys);
 
-#ifdef JQTAMALGAM
+#ifdef JQTSTATIC
 extern void *hjdll;
 #else
 #ifdef Q_OS_ANDROID
@@ -55,7 +55,7 @@ static uintptr_t cstackinit;
 
 extern "C" int staterun(int argc, char *arg1, int arg2)
 {
-#ifdef JQTAMALGAM
+#ifdef JQTSTATIC
   if (argc<0)
 #else
   if (state_run && argc<0)
@@ -65,7 +65,7 @@ extern "C" int staterun(int argc, char *arg1, int arg2)
     return 0;
 }
 
-#ifdef JQTAMALGAM
+#ifdef JQTSTATIC
 extern char *jqtver;
 #else
 #ifdef Q_OS_ANDROID
@@ -154,7 +154,7 @@ int main(int argc, char *argv[])
 #endif
 #endif
   }
-#ifdef JQTAMALGAM
+#ifdef JQTSTATIC
   if (1) {
     state_run(argc, argv, (char*)"",fhs,(embedding)?0:1, &hjdll, &pjst, cstackinit);
 #else
@@ -173,7 +173,7 @@ int main(int argc, char *argv[])
 #endif
   }
 
-#ifndef JQTAMALGAM
+#ifndef JQTSTATIC
   qDebug() << lib->fileName();
   qDebug() << "could not resolve: state_run:\n\n" + lib->errorString();
 #endif

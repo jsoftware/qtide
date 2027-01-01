@@ -66,13 +66,11 @@ if [ "$QMAKESPEC" != "macx-ios-clang" ] && [ "$QMAKESPEC" != "wasm-emscripten" ]
   cd -
 else
   if [ "$QMAKESPEC" = "macx-ios-clang" ] ; then
-    cd amalgam && \
-    $QM "$qmflag" && make && \
-    cd ..
+    (cd lib && $QM "$qmflag" && make)
+    (cd main && $QM "$qmflag" && make)
   elif [ "$QMAKESPEC" = "wasm-emscripten" ] ; then
-    cd amalgam && \
-    $QM "$qmflag" && make && \
-    cd .. && \
+    (cd lib && $QM "$qmflag" && make)
+    (cd main && $QM "$qmflag" && make)
     cp main/jgreen.ico bin/wasm-wasm32/release/favicon.ico
   elif [ "$QMAKESPEC" = "android-clang" ] ; then
     rm -rf android-build/assets && \
@@ -80,19 +78,7 @@ else
     cp -r android/assets/jlibrary android-build/assets/. && \
     mkdir -p android-build/libs/$ABI && \
     cp android/libs/$ABI/*.so android-build/libs/$ABI/. && \
-    cd amalgam && \
-    $QM "$qmflag" && make && \
-    cp ../bin/android-$ABI/release/libjqta_$ABI.so ../android-build/libs/$ABI && \
-    make apk_install_target ../android-build && \
-    unset JAVA_HOME1 && \
-    $HOME/Qt/$QTLIBVER/macos/bin/androiddeployqt \
-    --output ../android-build \
-    --input ./android-jqta-deployment-settings.json \
-    --android-platform android-35 \
-    --release \
-    --sign $HOME/.android/release-key.keystore jandroid --storepass $JANDROIDSTOREPASS --keypass $JANDROIDKEYPASS && \
-    cd .. && \
-    mkdir -p bin/android-$ABI/release && \
-    cp android-build/build/outputs/apk/release/android-build-release-signed.apk bin/android-$ABI/release/jqta.apk
+    (cd lib && $QM "$qmflag" && make) && \
+    (cd main && $QM "$qmflag" && make)
   fi
 fi
