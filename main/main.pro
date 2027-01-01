@@ -253,7 +253,9 @@ wasm|emscripten|ios|macx-ios {
   wasm|emscripten {
     LIBS += -lj -lgmp
     PRE_TARGETDEPS += $$TARGETROOT/libj.a $$TARGETROOT/libgmp.a
-    QMAKE_LFLAGS += -s INITIAL_MEMORY=128MB
+    # Qt's wasm-emscripten mkspec appends -s INITIAL_MEMORY=50MB after QMAKE_LFLAGS;
+    # pass as a single token in LIBS so it comes last on the em++ link line.
+    LIBS += -sINITIAL_MEMORY=128MB
     contains(QMAKE_TARGET.arch, wasm64): QMAKE_LFLAGS += -mwasm64
   }
 }
