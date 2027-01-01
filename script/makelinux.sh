@@ -23,6 +23,10 @@ if [ "$1" = "wasm" ]; then
 elif [ "$1" = "android" ]; then
  if [ "$2" = "armv7a" ]; then
   arch=armv7
+ elif [ "$2" = "x86_64" ] || [ "$2" = "x64" ]; then
+  arch=x86_64
+ elif [ "$2" = "x86" ]; then
+  arch=x86
  else
   arch=arm64_v8a
  fi
@@ -238,6 +242,10 @@ run() {
     curl -fsSL -L "https://github.com/jsoftware/jsource/releases/download/build/$JLIB_ZIP" -o "$TMP_JLIB/$JLIB_ZIP" || exit 1
     unzip -jo "$TMP_JLIB/$JLIB_ZIP" "$JLIB_ENTRY" -d "bin/wasm-$arch/release" || exit 1
     rm -rf "$TMP_JLIB"
+   fi
+   mkdir -p "bin/wasm-$arch/release"
+   if [ ! -f "bin/wasm-$arch/release/libgmp.a" ]; then
+    curl -fsSL -L "https://raw.githubusercontent.com/jsoftware/jsource/master/mpir/linux/$arch/libgmp.a" -o "bin/wasm-$arch/release/libgmp.a" || exit 1
    fi
   fi
   cd main

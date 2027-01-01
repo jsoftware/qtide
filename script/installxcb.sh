@@ -100,6 +100,7 @@ if [ "$1" = "linux" ] || [ "$1" = "raspberry" ]; then
   f libpulse-dev
   # f libxcb-cursor0
   f libxcb-cursor-dev
+  f libxkbcommon-dev
   f minizip
   f pipewire
   f zlib1g

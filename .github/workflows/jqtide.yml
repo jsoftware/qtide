@@ -1690,7 +1690,7 @@ jobs:
               QT_VER="${DISTRO_QT:-'"${QTVERSION}"'}"
               cd /work
               chmod +x script/testinstall_arm32.sh
-              yes | QMAKESPEC=linux-g++ script/testinstall_arm32.sh raspberry armv6l "$QT_VER"
+              QMAKESPEC=linux-g++ script/testinstall_arm32.sh raspberry armv6l "$QT_VER"
             '
 
   jinstall_jqtrpi32arm:
@@ -1731,7 +1731,7 @@ jobs:
               apt-get update -y
               apt-get install -y --no-install-recommends ca-certificates curl wget unzip sudo
               chmod +x script/testinstall.sh
-              yes | QMAKESPEC=linux-g++ script/testinstall.sh raspberry armv6l "${QTVERSION:-5.15.2}"
+              QMAKESPEC=linux-g++ script/testinstall.sh raspberry armv6l "${QTVERSION:-5.15.2}"
             '
 
   jinstall_jqtopenbsd:
@@ -1772,7 +1772,7 @@ jobs:
             DISTRO_QT="$(/usr/local/lib/qt6/bin/qmake -query QT_VERSION 2>/dev/null || pkg_info -I qtbase 2>/dev/null | sed -n 's/.*qtbase-\([0-9.]*\).*/\1/p' | head -n 1)"
             [ -n "$DISTRO_QT" ] && echo "QTVERSION=$DISTRO_QT" >> "$GITHUB_ENV"
             QT_VER="${DISTRO_QT:-${QTVERSION}}"
-            yes | script/testinstall.sh openbsd x64 "$QT_VER"
+            script/testinstall.sh openbsd x64 "$QT_VER"
             touch jobdone
 
       - name: Check Status
@@ -1816,7 +1816,7 @@ jobs:
             DISTRO_QT="$(/usr/local/lib/qt6/bin/qmake -query QT_VERSION 2>/dev/null || pkg_info -I qtbase 2>/dev/null | sed -n 's/.*qtbase-\([0-9.]*\).*/\1/p' | head -n 1)"
             [ -n "$DISTRO_QT" ] && echo "QTVERSION=$DISTRO_QT" >> "$GITHUB_ENV"
             QT_VER="${DISTRO_QT:-${QTVERSION}}"
-            yes | script/testinstall.sh openbsd arm64 "$QT_VER"
+            script/testinstall.sh openbsd arm64 "$QT_VER"
             touch jobdone
 
       - name: Check Status
@@ -1869,7 +1869,7 @@ jobs:
             DISTRO_QT="$(/usr/local/lib/qt6/bin/qmake -query QT_VERSION 2>/dev/null || pkg query '%v' qt6-base 2>/dev/null | head -n 1)"
             [ -n "$DISTRO_QT" ] && echo "QTVERSION=$DISTRO_QT" >> "$GITHUB_ENV"
             QT_VER="${DISTRO_QT:-${QTVERSION}}"
-            yes | script/testinstall.sh freebsd x64 "$QT_VER"
+            script/testinstall.sh freebsd x64 "$QT_VER"
             touch jobdone
 
       - name: Check Status
@@ -1921,7 +1921,7 @@ jobs:
             DISTRO_QT="$(/usr/local/lib/qt6/bin/qmake -query QT_VERSION 2>/dev/null || pkg query '%v' qt6-base 2>/dev/null | head -n 1)"
             [ -n "$DISTRO_QT" ] && echo "QTVERSION=$DISTRO_QT" >> "$GITHUB_ENV"
             QT_VER="${DISTRO_QT:-${QTVERSION}}"
-            yes | script/testinstall.sh freebsd arm64 "$QT_VER"
+            script/testinstall.sh freebsd arm64 "$QT_VER"
             touch jobdone
 
       - name: Check Status

@@ -189,6 +189,10 @@ android {
       QMAKE_TARGET.arch = aarch64
     } else: contains(qt_libs, .*armv7.*) {
       QMAKE_TARGET.arch = armv7l
+    } else: contains(qt_libs, .*x86_64.*) {
+      QMAKE_TARGET.arch = x86_64
+    } else: contains(qt_libs, .*x86.*) {
+      QMAKE_TARGET.arch = x86
     } else {
       QMAKE_TARGET.arch = aarch64
     }

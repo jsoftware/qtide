@@ -251,8 +251,10 @@ wasm|emscripten|ios|macx-ios {
   LIBS += -L$$TARGETROOT -ljqt
   PRE_TARGETDEPS += $$TARGETROOT/libjqt.a
   wasm|emscripten {
-    LIBS += -lj
-    PRE_TARGETDEPS += $$TARGETROOT/libj.a
+    LIBS += -lj -lgmp
+    PRE_TARGETDEPS += $$TARGETROOT/libj.a $$TARGETROOT/libgmp.a
+    QMAKE_LFLAGS += -s INITIAL_MEMORY=128MB
+    contains(QMAKE_TARGET.arch, wasm64): QMAKE_LFLAGS += -mwasm64
   }
 }
 win32:LIBS += -lole32 -loleaut32 -luuid -ladvapi32

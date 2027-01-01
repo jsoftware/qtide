@@ -304,12 +304,12 @@ if [ "$HAS_FULL_ARTIFACT" -eq 1 ]; then
 fi
 
 echo "Installing slim Jqt ($OS/$ARCH) into $QT1_DIR ..."
-ARCH="$ARCH" sh "$JINSTALL_SH" --path "$QT1_DIR" --qt slim --no-addons --no-shortcuts
+printf 'y\n' | ARCH="$ARCH" sh "$JINSTALL_SH" --path "$QT1_DIR" --qt slim --no-addons --no-shortcuts
 install_local_artifact_overlay "$QT1_DIR" "$SLIM_PKG"
 
 if [ "$HAS_FULL_ARTIFACT" -eq 1 ]; then
   echo "Installing full Jqt ($OS/$ARCH) into $QT2_DIR ..."
-  ARCH="$ARCH" sh "$JINSTALL_SH" --path "$QT2_DIR" --qt full --no-addons --no-shortcuts
+  printf 'y\n' | ARCH="$ARCH" sh "$JINSTALL_SH" --path "$QT2_DIR" --qt full --no-addons --no-shortcuts
   install_local_artifact_overlay "$QT2_DIR" "$FULL_PKG"
 fi
 

@@ -6,23 +6,28 @@ UNAME=$(uname | tr '[:upper:]' '[:lower:]')
 CPU=$(uname -m)
 
 
-if [ "$UNAME" = "darwin" ] ; then
 if [ "$QMAKESPEC" = "macx-ios-clang" ] ; then
 rm -rf $S/bin/ios-aarch64
 rm -rf $S/bin/ios-x86_64
 elif [ "$QMAKESPEC" = "wasm-emscripten" ] ; then
 rm -rf $S/bin/wasm-wasm32
 rm -rf $S/bin/wasm-wasm64
+rm -rf $S/lib/build/wasm-wasm32
+rm -rf $S/lib/build/wasm-wasm64
+rm -rf $S/main/build/wasm-wasm32
+rm -rf $S/main/build/wasm-wasm64
 elif [ "$QMAKESPEC" = "android-clang" ] ; then
 rm -rf $S/android-build/libs/$ABI/libjqta_$ABI.so
-else
+rm -rf $S/bin/android-*
+rm -rf $S/lib/build/android-*
+rm -rf $S/main/build/android-*
+elif [ "$UNAME" = "darwin" ] ; then
 if [ "$CPU" = "arm64" ] ; then
 CPU=aarch64
 fi
 rm -rf $S/bin/mac-$CPU
 rm -rf $S/lib/build/mac-$CPU
 rm -rf $S/main/build/mac-$CPU
-fi
 else
 if [ "$CPU" = "arm64" ] ; then
 CPU=aarch64
