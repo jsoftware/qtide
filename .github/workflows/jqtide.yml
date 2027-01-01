@@ -62,7 +62,7 @@ jobs:
           target: "desktop"
           arch: "linux_gcc_64"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia qtwebengine qtwebchannel qtpositioning"
+          modules: "qt5compat qtwebsockets qtmultimedia qtwebengine qtwebchannel qtpositioning"
 
       - name: Detect installed Qt version
         shell: bash
@@ -126,7 +126,7 @@ jobs:
           version: ${{ env.QTVERSION }}
           target: "desktop"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia qtwebengine qtwebchannel qtpositioning"
+          modules: "qt5compat qtwebsockets qtmultimedia qtwebengine qtwebchannel qtpositioning"
           aqtversion: "==3.3.*"
 
       - name: Save Qt installation cache
@@ -208,7 +208,7 @@ jobs:
           target: "desktop"
           arch: "linux_gcc_arm64"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia qtwebengine qtwebchannel qtpositioning"
+          modules: "qt5compat qtwebsockets qtmultimedia qtwebengine qtwebchannel qtpositioning"
 
       - name: Detect installed Qt version
         shell: bash
@@ -830,7 +830,7 @@ jobs:
           target: "desktop"
           arch: "win64_msvc2022_64"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia qtwebengine qtwebchannel qtpositioning"
+          modules: "qt5compat qtwebsockets qtmultimedia qtwebengine qtwebchannel qtpositioning"
           aqtversion: "==3.3.*"
 
       - name: Detect installed Qt version
@@ -991,7 +991,7 @@ jobs:
           target: "desktop"
           arch: "win64_msvc2022_arm64"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia qtwebengine qtwebchannel qtpositioning"
+          modules: "qt5compat qtwebsockets qtmultimedia qtwebengine qtwebchannel qtpositioning"
           aqtversion: "==3.3.*"
 
       - name: Detect installed Qt version
@@ -1061,7 +1061,7 @@ jobs:
           target: "wasm"
           arch: "wasm_multithread"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtsvg qtmultimedia"
+          modules: "qt5compat qtmultimedia"
           aqtversion: "==3.3.*"
 
       - name: Install emsdk
@@ -1146,7 +1146,7 @@ jobs:
           target: "wasm"
           arch: "wasm_multithread"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtsvg qtmultimedia"
+          modules: "qt5compat qtmultimedia"
           aqtversion: "==3.3.*"
 
       - name: Install emsdk
@@ -1229,7 +1229,7 @@ jobs:
           version: ${{ env.QTVERSION }}
           target: "desktop"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia"
+          modules: "qt5compat qtwebsockets qtmultimedia"
           aqtversion: "==3.3.*"
 
       - name: Install Qt from source ios
@@ -1239,7 +1239,7 @@ jobs:
           version: ${{ env.QTVERSION }}
           target: "ios"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia"
+          modules: "qt5compat qtwebsockets qtmultimedia"
           aqtversion: "==3.3.*"
 
       - name: Detect installed Qt version
@@ -1314,7 +1314,7 @@ jobs:
           version: ${{ env.QTVERSION }}
           target: "desktop"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia"
+          modules: "qt5compat qtwebsockets qtmultimedia"
           aqtversion: "==3.3.*"
 
       - name: Install Qt from source ios
@@ -1324,7 +1324,7 @@ jobs:
           version: ${{ env.QTVERSION }}
           target: "ios"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia"
+          modules: "qt5compat qtwebsockets qtmultimedia"
           aqtversion: "==3.3.*"
 
       - name: Detect installed Qt version
@@ -1414,7 +1414,7 @@ jobs:
           target: "android"
           arch: ${{ matrix.qt_arch }}
           dir: "${{ github.workspace }}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia"
+          modules: "qt5compat qtwebsockets qtmultimedia"
 
       - name: Save Qt Android cache
         if: success() && steps.qt-cache.outputs.cache-hit != 'true'
@@ -1586,7 +1586,7 @@ jobs:
           target: "desktop"
           arch: "linux_gcc_arm64"
           dir: "${{github.workspace}}"
-          modules: "qt5compat qtwebsockets qtsvg qtmultimedia qtwebengine qtwebchannel qtpositioning"
+          modules: "qt5compat qtwebsockets qtmultimedia qtwebengine qtwebchannel qtpositioning"
 
       - name: Detect installed Qt version
         shell: bash
