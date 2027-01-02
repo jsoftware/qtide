@@ -856,8 +856,6 @@ jobs:
 
       - name: Compile JQtide
         shell: cmd
-        env:
-          CL: /MP
         run: script\makewin.cmd x64 ${{ env.QTVERSION }}
 
       - name: Upload Package
@@ -942,8 +940,6 @@ jobs:
 
       - name: Compile JQtide (x86)
         shell: cmd
-        env:
-          CL: /MP
         run: script\makewin.cmd x86 ${{ env.QTVERSION }}
 
       - name: Upload Package
@@ -1017,8 +1013,6 @@ jobs:
 
       - name: Compile JQtide
         shell: cmd
-        env:
-          CL: /MP
         run: script\makewin.cmd arm64 ${{ env.QTVERSION }}
 
       - name: Upload Package
