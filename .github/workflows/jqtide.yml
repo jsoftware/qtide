@@ -464,53 +464,42 @@ jobs:
         shell: bash
         run: echo "version=${QTVERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Qt/aqt downloads
-        id: qt-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ${{ github.workspace }}/Qt
-            ~/.cache/aqt
-            /tmp/qt-cache
-          key: rpi32-arm-${{ env.QTVERSION }}-${{ hashFiles('script/installqt.sh') }}
-
-      - name: Register QEMU arm32 binfmt
-        shell: bash
-        run: |
-          uname -m
-          docker run --privileged --rm tonistiigi/binfmt --install arm
-          ls -la /proc/sys/fs/binfmt_misc/ || true
-          cat /proc/sys/fs/binfmt_misc/qemu-arm 2>/dev/null || true
-          docker run --rm --platform linux/arm/v7 arm32v7/debian:bookworm /bin/sh -c 'uname -m && id && apt-get --version'
-
-      - name: Build in arm32v7 container
+      - name: Cross-compile armhf in Debian Bookworm container
         shell: bash
         run: |
           docker run --rm \
-            --platform linux/arm/v7 \
             -e GITHUB_WORKSPACE=/work \
-            -e CC=gcc \
-            -e CXX=g++ \
-            -e QMAKE_CC=gcc \
-            -e QMAKE_CXX=g++ \
-            -e QT_CACHE_HIT="${{ steps.qt-cache.outputs.cache-hit }}" \
+            -e RUNNER_ARCH=ARM64 \
+            -e DEBIAN_FRONTEND=noninteractive \
             -v "${{ github.workspace }}:/work" \
             -w /work \
-            arm32v7/debian:bookworm \
+            debian:bookworm \
             bash -lc '
               set -evx
-              id
+              dpkg --add-architecture armhf
               apt-get update -y
-              apt-get install -y --no-install-recommends ca-certificates curl git sudo build-essential pkg-config
-              ln -sf /usr/bin/gcc /usr/local/bin/arm-linux-gnueabi-gcc
-              ln -sf /usr/bin/g++ /usr/local/bin/arm-linux-gnueabi-g++
-              if [ "$QT_CACHE_HIT" != "true" ] || [ ! -d /work/Qt/'"${QTVERSION}"' ]; then
-                script/installqt.sh raspberry armv6l '"${QTVERSION}"'
-              fi
-              QT_DIR="$(find /work/Qt -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1)"
-              DETECTED_QT="$(basename "$QT_DIR" 2>/dev/null || true)"
-              [ -n "$DETECTED_QT" ] && echo "$DETECTED_QT" > /work/.qt_version
-              QMAKESPEC=linux-g++ script/makelinux.sh raspberry armv6l "${DETECTED_QT:-'"${QTVERSION}"'}"
+              apt-get install -y --no-install-recommends \
+                ca-certificates curl git make pkg-config \
+                crossbuild-essential-armhf \
+                qt5-qmake-bin qtbase5-dev-tools \
+                qt5-qmake:armhf qtbase5-dev:armhf \
+                libqt5opengl5-dev:armhf libqt5svg5-dev:armhf \
+                libqt5websockets5-dev:armhf libpulse-dev:armhf
+              export CC=arm-linux-gnueabihf-gcc
+              export CXX=arm-linux-gnueabihf-g++
+              export QMAKE_CC=arm-linux-gnueabihf-gcc
+              export QMAKE_CXX=arm-linux-gnueabihf-g++
+              export QMAKE_LINK=arm-linux-gnueabihf-g++
+              export JQT_ARCH=armv6l
+              export PKG_CONFIG_LIBDIR=/usr/lib/arm-linux-gnueabihf/pkgconfig:/usr/share/pkgconfig
+              export QMAKESPEC=linux-g++
+              QM="$(command -v arm-linux-gnueabihf-qmake)"
+              export QM
+              "$QM" -query QT_VERSION
+              DETECTED_QT="$("$QM" -query QT_VERSION 2>/dev/null || echo '"${QTVERSION}"')"
+              echo "$DETECTED_QT" > /work/.qt_version
+              echo "Detected Qt version: $DETECTED_QT"
+              script/makelinux.sh raspberry armv6l "$DETECTED_QT"
             '
 
       - name: Sync detected Qt version
@@ -559,21 +548,13 @@ jobs:
       - name: Checkout Git repository
         uses: actions/checkout@v6
 
-      - name: Cache Qt/pkg downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/aqt
-            /tmp/qt-cache
-          key: openbsd-x64-${{ env.QTVERSION }}-${{ hashFiles('script/installqt.sh') }}
-
       - name: Install Qt, Compile JQtide
         uses: vmactions/openbsd-vm@v1
         with:
           release: "7.9"
           arch: x86_64
           cpu: 4
-          sync: sshfs
+          sync: rsync
           run: |
             rm -f jobdone
             export IGNORE_OSVERSION=yes
@@ -613,18 +594,10 @@ jobs:
   jqtopenbsdarm64:
     needs: [all, slow]
     name: JQtide (OpenBSD arm64 vmactions)
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6
-
-      - name: Cache Qt/pkg downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/aqt
-            /tmp/qt-cache
-          key: openbsd-arm64-${{ env.QTVERSION }}-${{ hashFiles('script/installqt.sh') }}
 
       - name: Install Qt, Compile JQtide
         uses: vmactions/openbsd-vm@v1
@@ -632,7 +605,7 @@ jobs:
           release: "7.9"
           arch: aarch64
           cpu: 4
-          sync: sshfs
+          sync: rsync
           run: |
             rm -f jobdone
             date -u
@@ -682,14 +655,6 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Cache Qt/pkg downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/aqt
-            /tmp/qt-cache
-          key: freebsd-x64-${{ env.QTVERSION }}-${{ hashFiles('script/installqt.sh') }}
-
       - name: Install Qt, Compile JQtide
         uses: vmactions/freebsd-vm@v1
         with:
@@ -697,17 +662,14 @@ jobs:
           arch: x86_64
           cpu: 4
           usesh: true
-          sync: sshfs
+          sync: rsync
+          cache-after-prepare: true
           prepare: |
-            pkg install -y curl zip gmake sudo
+            pkg install -y curl zip gmake sudo qt6 qt6-base qt6-5compat qt6-svg qt6-websockets qt6-multimedia qt6-webengine
           run: |
             rm -f jobdone
             export IGNORE_OSVERSION=yes
-            pkg update
-            pkg search 'qt6*' 1>&2
-            pkg install -y curl zip gmake
             export CC=clang
-            script/installqt.sh freebsd x64 ${{ env.QTVERSION }}
             DISTRO_QT="$(/usr/local/lib/qt6/bin/qmake -query QT_VERSION 2>/dev/null || pkg query '%v' qt6-base 2>/dev/null | head -n 1)"
             [ -n "$DISTRO_QT" ] && echo "QTVERSION=$DISTRO_QT" >> "$GITHUB_ENV"
             QT_VER="${DISTRO_QT:-${QTVERSION}}"
@@ -740,20 +702,12 @@ jobs:
   jqtfreebsdarm64:
     needs: [all, slow]
     name: JQtide (FreeBSD arm64 vmactions)
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     steps:
       - name: Check Git repository
         uses: actions/checkout@v6
         with:
           submodules: recursive
-
-      - name: Cache Qt/pkg downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/aqt
-            /tmp/qt-cache
-          key: freebsd-arm64-${{ env.QTVERSION }}-${{ hashFiles('script/installqt.sh') }}
 
       - name: Install Qt, Compile JQtide
         uses: vmactions/freebsd-vm@v1
@@ -762,17 +716,16 @@ jobs:
           arch: aarch64
           cpu: 4
           usesh: true
-          sync: sshfs
+          sync: rsync
+          cache-after-prepare: true
           prepare: |
-            pkg install -y curl zip gmake sudo
+            pkg install -y curl zip gmake sudo qt6 qt6-base qt6-5compat qt6-svg qt6-websockets qt6-multimedia qt6-webengine
           run: |
             rm -f jobdone
             date -u
             export IGNORE_OSVERSION=yes
             export MAKEFLAGS="-j4"
-            pkg install -y curl zip gmake
             export CC=clang
-            script/installqt.sh freebsd arm64 ${{ env.QTVERSION }}
             date -u
             DISTRO_QT="$(/usr/local/lib/qt6/bin/qmake -query QT_VERSION 2>/dev/null || pkg query '%v' qt6-base 2>/dev/null | head -n 1)"
             [ -n "$DISTRO_QT" ] && echo "QTVERSION=$DISTRO_QT" >> "$GITHUB_ENV"
@@ -1742,21 +1695,13 @@ jobs:
         with:
           name: pkg-jqt-openbsd
 
-      - name: Cache Qt/pkg downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/aqt
-            /tmp/qt-cache
-          key: openbsd-x64-${{ env.QTVERSION }}-${{ hashFiles('script/installqt.sh') }}
-
       - name: Install Qt, Test Jinstall
         uses: vmactions/openbsd-vm@v1
         with:
           release: "7.9"
           arch: x86_64
           cpu: 4
-          sync: sshfs
+          sync: rsync
           run: |
             rm -f jobdone
             export IGNORE_OSVERSION=yes
@@ -1776,7 +1721,7 @@ jobs:
   jinstall_jqtopenbsdarm64:
     needs: jqtopenbsdarm64
     name: Jinstall (OpenBSD arm64 vmactions)
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6
@@ -1786,21 +1731,13 @@ jobs:
         with:
           name: pkg-jqt-openbsd-arm64
 
-      - name: Cache Qt/pkg downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/aqt
-            /tmp/qt-cache
-          key: openbsd-arm64-${{ env.QTVERSION }}-${{ hashFiles('script/installqt.sh') }}
-
       - name: Install Qt, Test Jinstall
         uses: vmactions/openbsd-vm@v1
         with:
           release: "7.9"
           arch: aarch64
           cpu: 4
-          sync: sshfs
+          sync: rsync
           run: |
             rm -f jobdone
             export IGNORE_OSVERSION=yes
@@ -1832,14 +1769,6 @@ jobs:
         with:
           name: pkg-jqt-freebsd
 
-      - name: Cache Qt/pkg downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/aqt
-            /tmp/qt-cache
-          key: freebsd-x64-${{ env.QTVERSION }}-${{ hashFiles('script/installqt.sh') }}
-
       - name: Install Qt, Test Jinstall
         uses: vmactions/freebsd-vm@v1
         with:
@@ -1847,20 +1776,17 @@ jobs:
           arch: x86_64
           cpu: 4
           usesh: true
-          sync: sshfs
+          sync: rsync
+          cache-after-prepare: true
           prepare: |
-            pkg install -y curl zip gmake sudo xcb-util-cursor
+            pkg install -y curl zip gmake sudo xcb-util-cursor qt6 qt6-base qt6-5compat qt6-svg qt6-websockets qt6-multimedia qt6-webengine
           run: |
             rm -f jobdone
             export IGNORE_OSVERSION=yes
             export ASSUME_ALWAYS_YES=yes
             export BATCH=yes
             export QT_QPA_PLATFORM=offscreen
-            pkg update
-            pkg search 'qt6*' 1>&2
-            pkg install -y curl zip gmake xcb-util-cursor
             export CC=clang
-            script/installqt.sh freebsd x64 ${{ env.QTVERSION }}
             DISTRO_QT="$(/usr/local/lib/qt6/bin/qmake -query QT_VERSION 2>/dev/null || pkg query '%v' qt6-base 2>/dev/null | head -n 1)"
             [ -n "$DISTRO_QT" ] && echo "QTVERSION=$DISTRO_QT" >> "$GITHUB_ENV"
             QT_VER="${DISTRO_QT:-${QTVERSION}}"
@@ -1873,7 +1799,7 @@ jobs:
   jinstall_jqtfreebsdarm64:
     needs: jqtfreebsdarm64
     name: Jinstall (FreeBSD arm64 vmactions)
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     steps:
       - name: Check Git repository
         uses: actions/checkout@v6
@@ -1885,14 +1811,6 @@ jobs:
         with:
           name: pkg-jqt-freebsd-arm64
 
-      - name: Cache Qt/pkg downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/aqt
-            /tmp/qt-cache
-          key: freebsd-arm64-${{ env.QTVERSION }}-${{ hashFiles('script/installqt.sh') }}
-
       - name: Install Qt, Test Jinstall
         uses: vmactions/freebsd-vm@v1
         with:
@@ -1900,9 +1818,10 @@ jobs:
           arch: aarch64
           cpu: 4
           usesh: true
-          sync: sshfs
+          sync: rsync
+          cache-after-prepare: true
           prepare: |
-            pkg install -y curl zip gmake sudo xcb-util-cursor
+            pkg install -y curl zip gmake sudo xcb-util-cursor qt6 qt6-base qt6-5compat qt6-svg qt6-websockets qt6-multimedia qt6-webengine
           run: |
             rm -f jobdone
             export IGNORE_OSVERSION=yes
@@ -1910,9 +1829,7 @@ jobs:
             export BATCH=yes
             export MAKEFLAGS="-j4"
             export QT_QPA_PLATFORM=offscreen
-            pkg install -y curl zip gmake xcb-util-cursor
             export CC=clang
-            script/installqt.sh freebsd arm64 ${{ env.QTVERSION }}
             DISTRO_QT="$(/usr/local/lib/qt6/bin/qmake -query QT_VERSION 2>/dev/null || pkg query '%v' qt6-base 2>/dev/null | head -n 1)"
             [ -n "$DISTRO_QT" ] && echo "QTVERSION=$DISTRO_QT" >> "$GITHUB_ENV"
             QT_VER="${DISTRO_QT:-${QTVERSION}}"

@@ -143,13 +143,11 @@ elif [ "$1" = "openbsd" ]; then
     g qt6-qtsvg qt6-qtwebsockets qt6-qtmultimedia qt6-qtwebengine
   fi
 elif [ "$1" = "freebsd" ]; then
-  sudo pkg update -f
+  sudo pkg update
   if [ "$Qtver1" = "5" ]; then
-    h qt5-qmake qt5-buildtools qt5-core
-    h qt5-gui qt5-opengl qt5-printsupport qt5-svg qt5-websockets qt5-multimedia qt5-webengine
+    h qt5-qmake qt5-buildtools qt5-core qt5-gui qt5-opengl qt5-printsupport qt5-svg qt5-websockets qt5-multimedia qt5-webengine
   else
-    h qt6 qt6-base qt6-5compat
-    h qt6-svg qt6-websockets qt6-multimedia qt6-webengine
+    h qt6 qt6-base qt6-5compat qt6-svg qt6-websockets qt6-multimedia qt6-webengine
   fi
 fi
 
